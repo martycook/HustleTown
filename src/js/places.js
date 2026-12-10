@@ -363,10 +363,11 @@ PLACE.employ = p => {
       const r = applyJob(p, S.sub, i);
       if (r.ok) Snd.degree(); else Snd.no();
       say(r.msg, [{label: 'OK'}]);
-    }, {right: '$' + j[1] + ' Hr.'});
+    }, {right: '$' + jobWage(S.sub, i) + ' Hr.'});
   });
   T('Click a job to apply.', PX + 8, PY + PH - 23, K.dblu);
   BTN(PX + PW - 98, PY + PH - 14, 48, 12, 'BACK', () => { S.sub = null; });
+  if (p.job) BTN(PX + 2, PY + PH - 14, 60, 12, 'ASK RAISE', () => { const r = askRaise(p); if (r.ok) Snd.degree(); else Snd.no(); say(r.msg, [{label: 'OK'}]); });
   doneBtn();
 };
 

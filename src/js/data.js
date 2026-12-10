@@ -47,7 +47,13 @@ const CFG = {
   zmartStockChance: 0.6, // chance each week that Penny's has a given appliance
   cookHap: 1,            // stove or microwave: happiness at the start of each turn (not both)
   burglaryChance: 0.05,  // weekly chance of a burglary in the low-cost apartment
-  layoffChance: 0.025,   // weekly chance of losing your job
+  fireHapLoss: 5,        // happiness lost when you lose your job
+  depDecay: 1,           // dependability lost each week
+  depSlack: 5,           // you are fired when dependability falls this far below the job's requirement (plus 1 per degree)
+  expRoom: 45,           // a job lets you build experience and dependability up to its requirement plus this much
+  noOpenings: 0.12,      // chance an application for a non-entry job is refused until the end of the turn
+  raiseChance: 0.8,      // chance a raise request succeeds when the economy has improved
+  crashWageCut: [0.1, 0.25], // survivors of a crash lose this share of their wage
   thiefSecure: 0.03,     // pickpocket chance per weekend (secure lofts / low-cost)
   thiefLowCost: 0.15,
   thiefMinCash: 60,      // the pickpocket ignores you below this
@@ -70,8 +76,6 @@ const CFG = {
   pawnRedeem: 0.5,       // redeeming costs this share of what you paid
   pawnWeeks: 4,          // weeks you have to redeem
   eventChance: 0.12,     // chance per weekend of a random event (windfall, bill, ...)
-  raiseEvery: 25,        // shifts at the same job per raise
-  raiseMax: 3,           // raises per job ($1/hr each)
   monthChance: 0.1,      // weekly chance of Employee of the Month after a busy week
   monthShifts: 6,        // shifts needed that week to be considered
   tipReliable: 0.8,      // how often a stock headline turns out true
@@ -107,14 +111,14 @@ const LOCS = {
 // Jobs: [title, wage per hour, degrees needed]. Most jobs need none; the best-paying need one or two specific degrees.
 const EMP = {
   zmart:   {name:'Discount Store',   jobs:[['Clerk',4],['Assistant Manager',6],['Manager',7,['jr']]]},
-  // Titan Burgers jobs follow the wiki: wage, shifts of experience, degrees and uniform (dependability is not modelled).
+  // Titan Burgers jobs follow the wiki: wage, shifts of experience, degrees and uniform (dependability needed equals the experience needed).
   monolith:{name:'Burger Joint',     jobs:[['Cook',5,[],{exp:0,cloth:0}],['Clerk',6,[],{exp:10,cloth:0}],['Assistant Manager',7,[],{exp:20,cloth:0}],['Manager',8,['jr'],{exp:30,cloth:1}]]},
   qt:      {name:'Clothing Store',   jobs:[['Salesperson',7],['Assistant Manager',9,['jr']],['Manager',12,['bus']]]},
   socket:  {name:'Appliance Store',  jobs:[['Salesperson',5],['Electronics Repair',11,['etech']],['Manager',14,['jr','etech']]]},
   hitech:  {name:'University',       jobs:[['Janitor',5,[],{exp:10,cloth:0}],['Teacher',11,['acad'],{exp:40,cloth:1}],['Professor',20,['research'],{exp:50,cloth:1}]]},
   // Factory jobs follow the wiki: wage, shifts of experience, degrees and uniform (cloth 0 casual, 1 dress, 2 business suit).
   factory: {name:'Factory',          jobs:[['Janitor',7,[],{exp:10,cloth:0}],['Assembly Worker',8,['trade'],{exp:30,cloth:0}],['Secretary',9,['jr'],{exp:40,cloth:1}],["Machinist's Helper",10,['preeng'],{exp:40,cloth:0}],['Executive Secretary',18,['bus'],{exp:50,cloth:2}],['Machinist',19,['eng'],{exp:50,cloth:0}],['Department Manager',22,['jr','eng'],{exp:60,cloth:2}],['Engineer',23,['jr','eng'],{exp:60,cloth:2}],['General Manager',25,['bus','eng'],{exp:70,cloth:2}]]},
-  // Bank jobs follow the wiki: wage, shifts of experience, degrees and uniform (dependability is not modelled).
+  // Bank jobs follow the wiki: wage, shifts of experience, degrees and uniform (dependability needed equals the experience needed).
   bank:    {name:'Bank',             jobs:[['Janitor',6,[],{exp:10,cloth:0}],['Teller',10,['jr'],{exp:40,cloth:1}],['Assistant Manager',14,['bus'],{exp:50,cloth:2}],['Manager',19,['bus'],{exp:60,cloth:2}],['Broker',22,['bus','acad'],{exp:70,cloth:2}]]},
   market:  {name:"Brown's Market",   jobs:[['Stock Clerk',5],['Checker',6],['Butcher',9,['trade']],['Manager',13,['jr']]]},
   // Rent Office jobs follow the wiki: casual clothes, and the Groundskeeper still needs 10 shifts of experience (4th item overrides jobReq).
@@ -134,12 +138,13 @@ const CLOTH = [
 function jobReq(emp, idx) {
   const j = EMP[emp].jobs[idx], wage = j[1];
   const degs = j[2] || [];
-  if (j[3]) return {cloth: j[3].cloth, exp: j[3].exp, degs};   // explicit requirements (taken from the wiki)
+  if (j[3]) return {cloth: j[3].cloth, exp: j[3].exp, dep: j[3].exp, degs};   // explicit requirements (taken from the wiki)
   // the first (entry-level) job at every employer needs nothing
-  if (idx === 0) return {cloth: -1, exp: 0, degs};
+  if (idx === 0) return {cloth: -1, exp: 0, dep: 0, degs};
   return {
     cloth: wage <= 8 ? 0 : (wage <= 16 ? 1 : 2),
     exp:   Math.max(0, Math.round((wage - 4) * 0.9)),
+    dep:   Math.max(0, Math.round((wage - 4) * 0.9)),
     degs
   };
 }

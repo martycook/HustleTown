@@ -371,7 +371,7 @@ SCR.stats = () => {
     ['Rent due', 'week ' + p.rentDue + ' ($' + p.rentAmt + ')'],
     ['Stocks', '$' + stockValue(p)], ['Total goods', '$' + goodsValue(p)],
     ['Net worth', '$' + Math.round(netWorth(p))],
-    ['Shifts worked', String(Math.floor(p.exp))],
+    ['Experience', String(Math.floor(p.exp))], ['Dependability', String(Math.floor(p.dep))],
     ['Food', p.food + ' of ' + foodCap(p) + ' weeks'],
     ['Degrees', degreeText(p)],
     ['Clothes', ['casual', 'dress', 'business'].filter(k => p.clothes[k] > 0).join(', ') || 'none']
@@ -560,13 +560,13 @@ function startTurn() {
   TOAST = null;
   const p = P_();
   if (p.won) { return nextPlayer(); }
-  const wiped = beginTurn(p);
+  const wiped = beginTurn(p), note = p.crashNote; p.crashNote = null;
   const made = computerIncome(p);
   cookingHap(p);
   const repairs = applianceRepairs(p);
   S = {scr: 'board'};
   Snd.week();
-  if (wiped) D = {kind: 'card', title: 'Market Crash!', text: p.name + '\n\nThe market crashed and the Bank lost your savings: $' + wiped + ' is gone!', buttons: [{label: 'DONE', fn: () => closeDlg()}]};
+  if (wiped || note) D = {kind: 'card', title: 'Market Crash!', text: p.name + '\n\nThe market crashed.' + (wiped ? ' The Bank lost your savings: $' + wiped + ' is gone!' : '') + (note ? ' ' + note : ''), buttons: [{label: 'DONE', fn: () => closeDlg()}]};
   else if (made) D = {kind: 'card', title: 'Computer Pays Off', text: p.name + '\n\nYou made $' + made + ' using your computer! (+' + CFG.computerIncomeHap + ' happiness)', buttons: [{label: 'DONE', fn: () => closeDlg()}]};
   if (repairs.length) { const shown = D; showPages(repairs, () => { D = shown; }); }
   if (G.turn === 0) saveGame();

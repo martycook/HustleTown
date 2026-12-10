@@ -75,7 +75,7 @@
     if (alive() && (p.jobCheck = (p.jobCheck || 0) + 1) % 2 === 1) {
       let best = null;
       EMP_ORDER.forEach(e => EMP[e].jobs.forEach((j, i) => {
-        const req = jobReq(e, i); if (!hasDegrees(p, req.degs) || p.exp < req.exp) return;
+        const req = jobReq(e, i); if (!hasDegrees(p, req.degs) || p.exp < req.exp || p.dep < req.dep) return;
         if (req.cloth > bestClothes(p) && p.cash < clothCost(req.cloth) + 80) return;      // can't dress for it yet
         if (!best || j[1] > best.w) best = {e, i, w: j[1], cl: req.cloth};
       }));

@@ -18,7 +18,7 @@ function newPlayer(id, ch) {
     food: 0, ateOut: false, foodHap: false, drinkHap: false, hungry: false, sick: 0,
     clothes: {casual: 8, dress: 0, business: 0},
     degrees: [], credits: 0, courses: {}, progress: {}, extraEdu: 0,
-    job: null, exp: 0,
+    job: null, exp: 0, dep: 0, refused: {},
     home: 'lowcost', rentAmt: CFG.startRent, rentDue: CFG.startRentDue, grace: false,
     loc: 'lowcost', time: CFG.timePerWeek, won: false, wonWeek: 0
   };
@@ -43,9 +43,12 @@ function curJob(p) {
   if (!p.job) return null;
   const e = EMP[p.job.emp];
   const j = e.jobs[p.job.idx];
-  const raise = p.job.raise || 0;
-  return {emp: p.job.emp, title: j[0], wage: j[1] + raise, base: j[1], raise, idx: p.job.idx};
+  return {emp: p.job.emp, title: j[0], wage: p.job.wage || j[1], base: j[1], idx: p.job.idx};
 }
+// The wage listed at the Employment Office follows the economy; you keep the wage you were hired at until you ask for a raise.
+function jobWage(emp, idx) { return Math.max(1, Math.round(EMP[emp].jobs[idx][1] * G.eco)); }
+// Experience and dependability stop growing at a ceiling that rises with the job's own requirements.
+function jobCap(emp, idx) { return jobReq(emp, idx).exp + CFG.expRoom; }
 function itemValue(p) {
   let v = 0;
   Object.keys(p.items).forEach(k => v += p.items[k].paid * 0.5);
@@ -210,32 +213,51 @@ function doWork(p) {
   const job = curJob(p);
   if (!job) return {ok: false, msg: 'You have no job.'};
   const req = jobReq(job.emp, job.idx);
+  if (tooUnreliable(p)) { p.job = null; loseHap(p, CFG.fireHapLoss); return {ok: false, msg: 'You were fired from your job as ' + job.title + ' for not being dependable enough!'}; }
   if (bestClothes(p) < req.cloth) return {ok: false, msg: 'You need ' + CLOTH_NAMES[req.cloth] + ' clothes to work here!'};
   if (p.time < 1) return {ok: false, msg: 'No time left to work.'};
   // A full shift is 6 units; with less time left you work a shorter shift, paid by the hour.
   const hrs = Math.min(CFG.shiftTime, p.time);
   p.time -= hrs;
-  const earn = Math.round(job.wage * hrs);
-  p.cash += earn; p.exp += hrs / CFG.shiftTime;
-  const shifts = hrs / CFG.shiftTime;
+  // A full shift pays 8 times the hourly wage; a shorter one pays in proportion.
+  const earn = Math.round(job.wage * 8 * hrs / CFG.shiftTime);
+  p.cash += earn;
+  const shifts = hrs / CFG.shiftTime, cap = jobCap(job.emp, job.idx);
+  p.exp = Math.max(p.exp, Math.min(cap, p.exp + shifts));
+  p.dep = Math.max(p.dep, Math.min(cap, p.dep + shifts));
   p.weekShifts = (p.weekShifts || 0) + shifts;
-  p.job.shifts = (p.job.shifts || 0) + shifts;
-  let msg = (hrs < CFG.shiftTime ? 'You worked ' + hrs + ' hrs' : 'You worked a shift') + ' and earned $' + earn + '.';
-  if ((p.job.raise || 0) < CFG.raiseMax && p.job.shifts >= ((p.job.raise || 0) + 1) * CFG.raiseEvery) {
-    p.job.raise = (p.job.raise || 0) + 1;
-    msg += ' Your boss gave you a raise: $' + curJob(p).wage + '/hr!';
-  }
-  return {ok: true, msg};
+  return {ok: true, msg: (hrs < CFG.shiftTime ? 'You worked ' + hrs + ' hrs' : 'You worked a shift') + ' and earned $' + earn + '.'};
+}
+// Dependability that has sunk too far below what the job asks for gets you fired; degrees make the boss more forgiving.
+function tooUnreliable(p) {
+  const job = curJob(p);
+  return !!job && p.dep < jobReq(job.emp, job.idx).dep - CFG.depSlack - p.degrees.length;
+}
+function askRaise(p) {
+  const job = curJob(p);
+  if (!job) return {ok: false, msg: 'You have no job.'};
+  if (p.raiseTried) return {ok: false, msg: 'Your boss says to come back next week.'};
+  const now = jobWage(job.emp, job.idx);
+  if (now <= job.wage) return {ok: false, msg: 'No raise: the economy has not improved since you were hired.'};
+  p.raiseTried = true;
+  if (Math.random() >= CFG.raiseChance) return {ok: false, msg: 'Your boss turned down your request for a raise.'};
+  p.job.wage = now;
+  return {ok: true, msg: 'You got a raise! You now earn $' + now + '/hr.'};
 }
 function applyJob(p, emp, idx) {
   const j = EMP[emp].jobs[idx], req = jobReq(emp, idx);
   const cur = curJob(p);
   if (cur && cur.emp === emp && p.job.idx === idx) return {ok: false, msg: 'You already have that job.'};
   // Clothes are checked when you go to work, not when you apply.
+  const key = emp + idx;
+  if (p.refused[key]) return {ok: false, msg: 'No openings for that job right now.'};
   if (!hasDegrees(p, req.degs)) return {ok: false, msg: 'Not enough education'};
   if (p.exp < req.exp) return {ok: false, msg: 'Not enough experience'};
-  p.job = {emp, idx};
-  return {ok: true, msg: 'Congratulations! You are hired as ' + j[0] + ' for $' + j[1] + '/hr.'};
+  if (p.dep < req.dep) return {ok: false, msg: 'Not enough dependability'};
+  if (idx > 0 && Math.random() < CFG.noOpenings) { p.refused[key] = true; return {ok: false, msg: 'No openings for that job right now. Try again next turn.'}; }
+  const wage = jobWage(emp, idx);
+  p.job = {emp, idx, wage};
+  return {ok: true, msg: 'Congratulations! You are hired as ' + j[0] + ' for $' + wage + '/hr.'};
 }
 function relaxGain(p) { return 1 + Math.floor(comfort(p) / 20) + (p.home === 'security' ? 1 : 0); }
 function doRelax(p) {
@@ -357,9 +379,12 @@ function weekendCrime(p, pages) {
     delete p.items[k];
   }
 }
+// Dependability fades every week; let it sink too far and you are fired.
 function weekendJob(p, pages) {
-  if (p.job && Math.random() < CFG.layoffChance) {
-    addPage(pages, 'Layoff', 'Business is slow. You were laid off from your job as ' + curJob(p).title + '!', 'sad');
+  p.dep = Math.max(0, p.dep - CFG.depDecay);
+  if (tooUnreliable(p)) {
+    addPage(pages, 'Fired!', 'You were fired from your job as ' + curJob(p).title + ' because you were not dependable enough.', 'sad');
+    loseHap(p, CFG.fireHapLoss);
     p.job = null;
   }
 }
@@ -427,7 +452,7 @@ function processWeekend(p) {
 
 function beginTurn(p) {
   p.time = Math.max(10, CFG.timePerWeek - (p.hungry ? CFG.hungerPenalty : 0) - (p.sick || 0) - (p.timeLoss || 0));
-  p.sick = 0; p.timeLoss = 0; p.weekShifts = 0;
+  p.sick = 0; p.timeLoss = 0; p.weekShifts = 0; p.refused = {}; p.raiseTried = false; p.dep = p.dep || 0;
   p.loc = p.home;
   if (G.crashWeek !== G.week || !p.bank) return 0;
   const lost = p.bank; p.bank = 0;
@@ -536,6 +561,7 @@ function loanMax(p) {   // bigger with a better wage and more money, smaller aft
 }
 function applyLoan(p) {
   if (p.time < 1) return {ok: false, msg: 'The Bank is closing. No time left.'};
+  if (!p.job) return {ok: false, msg: 'The Bank does not lend to the unemployed.'};
   if (p.loan > 0) return {ok: false, msg: 'Pay off your current loan first.'};
   const max = loanMax(p);
   p.time -= Math.min(CFG.loanTime, p.time);   // the paperwork takes a while, approved or not
@@ -558,6 +584,14 @@ function marketCrash() {
   if (Math.random() >= chance) return false;
   G.crashWeek = G.week;
   G.stocks.forEach(s => { s.last = s.p; s.p = Math.max(5, Math.round(s.p * rnd(CFG.crashStocks[0], CFG.crashStocks[1]))); });
+  // The worse the crash, the likelier each worker loses their job; the rest take a pay cut. Told to them at their next turn.
+  const sev = rnd(0.2, 1);
+  G.players.forEach(p => {
+    const job = curJob(p);
+    if (!job) return;
+    if (Math.random() < sev) { p.crashNote = 'The crash cost you your job as ' + job.title + '!'; loseHap(p, CFG.fireHapLoss); p.job = null; }
+    else { p.job.wage = Math.max(1, Math.round(job.wage * (1 - rnd(CFG.crashWageCut[0], CFG.crashWageCut[1])))); p.crashNote = 'Your pay was cut to $' + p.job.wage + '/hr.'; }
+  });
   return true;
 }
 

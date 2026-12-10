@@ -13,8 +13,9 @@
       // food
       if(p.food<1 && p.cash>70 && mv('market')) buyFood(p,1,price('food0',58));
       // job: best qualifying that we can dress for
-      let best=null; EMP_ORDER.forEach(e=>EMP[e].jobs.forEach((j,i)=>{ const q=jobReq(e,i); if(!hasDegrees(p,q.degs)||p.exp<q.exp) return;
-        const cost=q.cloth<0?0:price('qt'+CLOTH[q.cloth].k,CLOTH[q.cloth].base); if(q.cloth>bestClothes(p)&&p.cash<cost+60) return; if(!best||j[1]>best.w) best={e,i,w:j[1],cl:q.cloth}; }));
+      if(j0()&&jobWage(j0().emp,j0().idx)>j0().wage&&mv('employ')) askRaise(p);   // wage cuts from crashes only heal by asking
+      let best=null; EMP_ORDER.forEach(e=>EMP[e].jobs.forEach((j,i)=>{ const q=jobReq(e,i); if(!hasDegrees(p,q.degs)||p.exp<q.exp||p.dep<q.dep) return;
+        const cost=q.cloth<0?0:price('qt'+CLOTH[q.cloth].k,CLOTH[q.cloth].base); if(q.cloth>bestClothes(p)&&p.cash<cost+60) return; if(!best||j[1]>best.w) best={e,i,w:jobWage(e,i),cl:q.cloth}; }));
       const cur=j0();
       if(best&&(!cur||best.w>cur.wage)){ if(best.cl>bestClothes(p)){ if(mv('qt')) buyClothes(p,CLOTH[best.cl]); } if(mv('employ')) applyJob(p,best.e,best.i); }
       // keep clothes up
@@ -39,7 +40,7 @@
       if(goalsMet(p)) return G.week;
       G.week++; updateEconomy(); G.news=makeNews();
     }
-    bot.fails=(bot.fails||[]); if(bot.fails.length<3) bot.fails.push(JSON.stringify({pts:pts(p),goal:p.goal,cash:p.cash,bank:p.bank,loan:p.loan,job:(curJob(p)||{}).title,deg:p.degrees.length,items:Object.keys(p.items),home:p.home,hap:p.hap,rentDue:p.rentDue,courses:p.courses,credits:p.credits,progress:p.progress,avail:availableDegrees(p).map(a=>a.d.k),degrees:p.degrees,fee:enrollFee(p),grace:p.grace,wk:G.week,exp:p.exp,clothes:p.clothes}));
+    bot.fails=(bot.fails||[]); if(bot.fails.length<3) bot.fails.push(JSON.stringify({pts:pts(p),goal:p.goal,cash:p.cash,bank:p.bank,loan:p.loan,job:(curJob(p)||{}).title,deg:p.degrees.length,items:Object.keys(p.items),home:p.home,hap:p.hap,rentDue:p.rentDue,courses:p.courses,credits:p.credits,progress:p.progress,avail:availableDegrees(p).map(a=>a.d.k),degrees:p.degrees,fee:enrollFee(p),grace:p.grace,wk:G.week,exp:p.exp,dep:p.dep,food:p.food,hungry:p.hungry,time:p.time,loc:p.loc,clothes:p.clothes}));
     return 999;
   }
   try{

@@ -8,7 +8,7 @@
     const what = h.slice(6);
     newGame([0, 1], true, 'fair');
     const p = G.players[0];
-    p.cash = 3000; p.bank = 500; p.degrees = ['trade', 'jr']; p.exp = 12; p.clothes.dress = 10;
+    p.cash = 3000; p.bank = 500; p.degrees = ['trade', 'jr']; p.exp = 12; p.dep = 12; p.clothes.dress = 10;
     p.items.stereo = {q: 2, paid: 436}; p.hap = 12;
     p.job = {emp: 'monolith', idx: 0}; p.food = 1;
     G.turn = 0; p.time = 44; p.loc = 'market';
