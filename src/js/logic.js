@@ -75,7 +75,7 @@ function bestClothes(p) {
   CLOTH.forEach((c, i) => { if (p.clothes[c.k] > 0) b = i; });
   return b;
 }
-function foodCap(p) { return p.items.fridge ? (p.items.freezer ? 12 : 6) : 1; }   // a freezer only helps alongside a refrigerator
+function foodCap(p) { return p.items.fridge ? (p.items.freezer ? 12 : 6) : 0; }   // no refrigerator: all fresh food spoils; a freezer only helps alongside a refrigerator
 
 // ---- prices ---------------------------------------------------------------
 function refreshPrices() {
@@ -377,7 +377,7 @@ function weekendFood(p, pages) {
 function weekendSickness(p, pages, spoiled) {
   if (!spoiled) return;
   p.spoilNoFridge = !p.items.fridge;
-  addPage(pages, 'Spoiled!', 'Some of your food went bad before you could eat it.' + (!p.items.fridge ? ' A refrigerator would keep more of it fresh.' : ''), 'no');
+  addPage(pages, 'Spoiled!', (p.items.fridge ? 'Some of your food went bad before you could eat it.' : 'All of your fresh food went bad. You need a refrigerator to keep it.'), 'no');
 }
 // Doctor Visit, at the start of a turn with cash in hand. Each cause is rolled separately (starving 25%, food spoiled with no
 // refrigerator 50%, Relaxation at its minimum 20%); one success is enough, and only one visit per turn. It costs 10 hours and 4 happiness.
