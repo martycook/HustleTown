@@ -33,7 +33,6 @@ function newGame(humans, jonesOn, diff) {
   };
   if (jonesOn) G.jones = newJones(diff);
   refreshPrices();
-  seedPawn();
   G.news = makeNews();
   return G;
 }
@@ -111,24 +110,8 @@ function updateEconomy() {
     if (tip && tip.i === i) move += (tip.reliable ? tip.dir : -tip.dir) * rnd(0.1, 0.18);
     s.p = Math.max(5, Math.round(s.p * (1 + move)));
   });
-  seedPawn();
   marketCrash();
 }
-function seedPawn() {
-  G.pawnStock = G.pawnStock.filter(x => !x.shop);
-  const keys = ['fridge', 'stove', 'ctv', 'vcr', 'stereo', 'micro', 'freezer'];
-  const have = G.pawnStock.slice();
-  G.pawnStock = G.pawnStock.filter(x => !x.shop);
-  const n = ri(2, 4);
-  const base = {};
-  STORES.socket.stock.forEach(s => base[s[0]] = s[1]);
-  for (let i = 0; i < n; i++) {
-    const k = pick(keys);
-    if (G.pawnStock.some(x => x.k === k)) continue;
-    G.pawnStock.push({k, q: 1, price: Math.round(base[k] * 0.5 * G.eco * rnd(0.9, 1.1)), paid: Math.round(base[k] * 0.5), shop: true});
-  }
-}
-
 // ---- news -----------------------------------------------------------------
 function pickHeadline() {   // random, never the same as last week's
   const pool = HEADLINES.filter(h => h !== G.lastHead);
@@ -456,7 +439,7 @@ function weekendEvent(p, pages) {
 function weekendPawn(p, pages) {
   p.pawned = p.pawned.filter(x => {
     if (G.week < x.deadline) return true;
-    G.pawnStock.push({k: x.k, q: x.q, price: Math.round(x.paid * CFG.pawnResale), paid: x.paid, shop: false});
+    G.pawnStock.push({k: x.k, q: x.q, price: Math.round(x.paid * CFG.pawnResale), paid: x.paid});
     addPage(pages, 'Pawn Shop', 'You did not redeem your ' + ITEMS[x.k].n + '. The pawn broker sold it.', 'no');
     return false;
   });
@@ -669,12 +652,20 @@ function sellShare(p, i) {
   return {ok: true, msg: 'Sold 1 share of ' + s.n + '.'};
 }
 
-// Pawn shop rules.
-function pawnOffer(it) { return Math.round(it.paid * CFG.pawnOffer); }
+// Pawn shop rules (from the wiki): 40% of the price paid, adjusted for the economy; no second item of a kind while one is in the shop; at most 6 kinds at once.
+function pawnOffer(it) { return Math.round(it.paid * CFG.pawnOffer * G.eco); }
+function pawnHeld() {   // every kind in the shop now, pawned by anyone or already for sale
+  const ks = G.pawnStock.map(x => x.k);
+  G.players.forEach(q => q.pawned.forEach(x => ks.push(x.k)));
+  return ks;
+}
 function pawnItem(p, k) {
-  const it = p.items[k], off = pawnOffer(it);
-  p.cash += off; loseHap(p, k === 'fridge' && p.food > 0 ? 2 : 1);   // pawning hurts; more so a fridge full of food
-  p.pawned.push({k, q: it.q, paid: it.paid, last: it.last, brk: it.brk, deadline: G.week + CFG.pawnWeeks, cost: Math.round(it.paid * CFG.pawnRedeem)});
+  const it = p.items[k], held = pawnHeld();
+  if (held.includes(k)) return {ok: false, msg: 'The shop already has one of those.'};
+  if (new Set(held).size >= CFG.pawnMax) return {ok: false, msg: 'The shop is full.'};
+  const off = pawnOffer(it);
+  p.cash += off; loseHap(p, 1);
+  p.pawned.push({k, q: it.q, paid: it.paid, last: it.last, brk: it.brk, deadline: G.week + CFG.pawnWeeks - 1, cost: Math.round(it.paid * CFG.pawnRedeem)});   // held this week and the next two
   delete p.items[k];
   return {ok: true, msg: 'Pawned for $' + off + '.'};
 }
@@ -688,7 +679,7 @@ function buyPawned(p, i) {
   const q = G.pawnStock[i], have = p.items[q.k];
   if (have && have.q >= q.q) return {ok: false, msg: 'You already have one.'};
   if (!pay(p, q.price)) return {ok: false, msg: "You can't afford that."};
-  p.items[q.k] = {q: q.q, paid: q.price, last: q.price, brk: CFG.breakUsed};
+  p.items[q.k] = {q: q.q, paid: q.price, last: q.price, brk: CFG.breakUsed};   // second hand: no happiness, breaks like a Z-Mart one
   G.pawnStock.splice(i, 1);
   return {ok: true, msg: 'You bought used ' + ITEMS[q.k].n + '.'};
 }

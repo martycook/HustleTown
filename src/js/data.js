@@ -83,13 +83,14 @@ const CFG = {
   crashStocks: [0.4, 0.6], // a crash cuts stock prices to this share
   pawnOffer: 0.4,        // pawn broker pays this share of what you paid
   pawnRedeem: 0.5,       // redeeming costs this share of what you paid
-  pawnWeeks: 4,          // weeks you have to redeem
+  pawnWeeks: 3,          // weeks the shop holds it for you, counting the week you pawned it
+  pawnMax: 6,            // kinds of item the shop can hold at once
   eventChance: 0.12,     // chance per weekend of a random event (windfall, bill, ...)
   monthChance: 0.1,      // weekly chance of Employee of the Month after a busy week
   monthShifts: 6,        // shifts needed that week to be considered
   tipReliable: 0.8,      // how often a stock headline turns out true
   tipChance: 0.3,        // chance a week's headline is a stock tip
-  pawnResale: 0.6,       // unredeemed pawn goods go on sale at this share of what was paid
+  pawnResale: 0.5,       // unredeemed pawn goods go on sale at this share of what was paid
   evictionHapLoss: 15,
   rentPeriod: 4,         // weeks in a month; rent is paid, and the Rent Office is open to everyone, in the last week of each
   extChance: 0.9,        // chance a Rent Extension is approved the first time you ask...
