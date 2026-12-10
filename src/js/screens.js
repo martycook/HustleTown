@@ -532,13 +532,18 @@ function buildingHotspots() {
   });
 }
 function visit(id) {
-  const p = P_();
-  walkTo(id, () => { S = {scr: 'loc', id: id, sub: null}; Snd.click(); });
+  checkMugging(() => walkTo(id, () => { S = {scr: 'loc', id: id, sub: null}; Snd.click(); }));
+}
+// Leaving the bank can get you mugged; carries on with next() once the news card is dismissed.
+function checkMugging(next) {
+  const m = S.scr === 'loc' && S.id === 'bank' ? bankMugging(P_()) : null;
+  if (!m) { next(); return; }
+  Snd.steal();
+  D = {kind: 'card', title: THEME.paper, text: m, buttons: [{label: 'DONE', fn: () => closeDlg(next)}]};
 }
 function leaveLoc() {
   const p = P_();
-  S = {scr: 'board'};
-  if (p.time < 2) timeUp();
+  checkMugging(() => { S = {scr: 'board'}; if (p.time < 2) timeUp(); });
 }
 function timeUp() { endWeek(); }   // out of time: no announcement, just move on
 function afterAction(r) {
@@ -555,11 +560,12 @@ function startTurn() {
   TOAST = null;
   const p = P_();
   if (p.won) { return nextPlayer(); }
-  beginTurn(p);
+  const wiped = beginTurn(p);
   const made = computerIncome(p);
   S = {scr: 'board'};
   Snd.week();
-  if (made) D = {kind: 'card', title: 'Computer Pays Off', text: p.name + '\n\nYou made $' + made + ' using your computer! (+' + CFG.computerIncomeHap + ' happiness)', buttons: [{label: 'DONE', fn: () => closeDlg()}]};
+  if (wiped) D = {kind: 'card', title: 'Market Crash!', text: p.name + '\n\nThe market crashed and the Bank lost your savings: $' + wiped + ' is gone!', buttons: [{label: 'DONE', fn: () => closeDlg()}]};
+  else if (made) D = {kind: 'card', title: 'Computer Pays Off', text: p.name + '\n\nYou made $' + made + ' using your computer! (+' + CFG.computerIncomeHap + ' happiness)', buttons: [{label: 'DONE', fn: () => closeDlg()}]};
   if (G.turn === 0) saveGame();
 }
 function endWeek() {

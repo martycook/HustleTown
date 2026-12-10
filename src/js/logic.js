@@ -12,7 +12,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 function newPlayer(id, ch) {
   return {
     id, ch, name: 'Player ' + (id + 1),
-    cash: CFG.startCash, bank: 0, loan: 0, shares: [0, 0, 0],
+    cash: CFG.startCash, bank: 0, loan: 0, loanDue: 0, defaults: 0, shares: [0, 0, 0],
     goal: {w: 50, h: 50, e: 50, c: 50},
     hap: 0, items: {}, pawned: [], clothHap: {casual: 1},
     food: 0, ateOut: false, hungry: false, sick: 0,
@@ -107,6 +107,7 @@ function updateEconomy() {
     s.p = Math.max(5, Math.round(s.p * (1 + move)));
   });
   seedPawn();
+  marketCrash();
 }
 function seedPawn() {
   G.pawnStock = G.pawnStock.filter(x => !x.shop);
@@ -131,14 +132,15 @@ function pickHeadline() {   // random, never the same as last week's
 function makeNews() {
   const lines = [];
   let head;
-  if (G.trend > 0.05) head = 'PRICES RISING! COST OF LIVING UP ' + Math.round(G.trend * 100) + '% THIS MONTH';
+  if (G.crashWeek === G.week) head = 'MARKET CRASH! SAVINGS WIPED OUT, STOCKS PLUNGE';
+  else if (G.trend > 0.05) head = 'PRICES RISING! COST OF LIVING UP ' + Math.round(G.trend * 100) + '% THIS MONTH';
   else if (G.trend < -0.04) head = 'PRICES FALLING! SHOPPERS CHEER';
   else if (Math.random() < CFG.tipChance) {              // a stock tip: foretells next week's move, usually correctly
     const i = ri(0, G.stocks.length - 1), dir = Math.random() < 0.5 ? 1 : -1;
     G.tip = {i, dir, reliable: Math.random() < CFG.tipReliable};
     head = pick(STOCK_NEWS[G.stocks[i].n][dir > 0 ? 'up' : 'down']);
   } else head = pickHeadline();
-  if (!G.tip && Math.random() < 0.2) head = THEME.thief.toUpperCase() + ' HAS LIFTED ANOTHER WALLET';
+  if (!G.tip && G.crashWeek !== G.week && Math.random() < 0.2) head = THEME.thief.toUpperCase() + ' HAS LIFTED ANOTHER WALLET';
   G.lastHead = head;
   lines.push('Economy index: ' + Math.round(G.eco * 100) + '.');
   if (G.jones) {
@@ -293,9 +295,16 @@ function weekendFlavour(p, pages) {
   p.cash -= cost; p.hap += ev.h;
   addPage(pages, 'Oh What a Weekend!', ev.t + (cost ? '\n\nYou spent $' + cost + '.' : ''), 'week');
 }
-function weekendInterest(p) {
-  if (p.bank > 0) p.bank += Math.floor(p.bank * CFG.bankInterest);
-  if (p.loan > 0) p.loan += Math.ceil(p.loan * CFG.loanInterest);
+// A loan is paid at the Bank in the last week of each month (see loanPayment). Missing it is a default.
+function weekendLoan(p, pages) {
+  if (p.loan <= 0) return;
+  if (G.week >= p.loanDue) {
+    p.defaults = (p.defaults || 0) + 1; p.loanDue = nextRentDue(p.loanDue);
+    loseHap(p, CFG.loanHapLoss);
+    addPage(pages, 'Loan Default', 'You missed your loan payment. The Bank will be less willing to lend to you again, and you lose some happiness.', 'sad');
+  } else if (G.week >= p.loanDue - 1) {
+    addPage(pages, 'Reminder', 'Your loan payment is due at the Bank next week.', 'click');
+  }
 }
 // Eats one week of food. Returns true when some food spoiled (more than the fridge holds).
 function weekendFood(p, pages) {
@@ -406,7 +415,7 @@ function processWeekend(p) {
   const pages = [];
   p.loc = p.home;
   weekendFlavour(p, pages);
-  weekendInterest(p);
+  weekendLoan(p, pages);
   weekendSickness(p, pages, weekendFood(p, pages));
   weekendWear(p, pages);
   weekendCrime(p, pages);
@@ -423,6 +432,9 @@ function beginTurn(p) {
   p.time = Math.max(10, CFG.timePerWeek - (p.hungry ? CFG.hungerPenalty : 0) - (p.sick || 0) - (p.timeLoss || 0));
   p.sick = 0; p.timeLoss = 0; p.weekShifts = 0;
   p.loc = p.home;
+  if (G.crashWeek !== G.week || !p.bank) return 0;
+  const lost = p.bank; p.bank = 0;
+  return lost;
 }
 // A computer sometimes earns a little extra at the start of a turn. Returns the amount, or 0.
 function computerIncome(p) {
@@ -495,29 +507,58 @@ function bankWithdraw(p) {
   return {ok: true, msg: 'Withdrew $' + a + '.'};
 }
 function loanPayment(p) {
-  const a = Math.min(CFG.loanStep, p.loan, p.cash);
   if (p.loan <= 0) return {ok: false, msg: 'You have no loan.'};
-  if (a <= 0) return {ok: false, msg: 'You have no cash.'};
-  p.cash -= a; p.loan -= a;
-  return {ok: true, msg: 'Paid $' + a + ' on your loan.'};
+  const a = Math.min(CFG.loanPay, p.loan), cost = a + CFG.loanFee;
+  if (p.cash < cost) return {ok: false, msg: "You can't afford that."};
+  p.cash -= cost; p.loan -= a;
+  if (p.loan <= 0) return {ok: true, msg: 'Loan paid off! Cost $' + cost + '.'};
+  p.loanDue = nextRentDue(p.loanDue);   // a payment covers the month; paying again buys another
+  return {ok: true, msg: 'Paid $' + a + ' of your loan plus a $' + CFG.loanFee + ' fee. Next due week ' + p.loanDue + '.'};
 }
-function loanMax(p) { const j = curJob(p); return j ? j.wage * CFG.loanWageMult : CFG.loanBase; }
+function liquidAssets(p) { return p.cash + p.bank + stockValue(p) - p.loan; }
+function loanApproveChance(p) { return Math.max(0.1, 1 - CFG.loanDefaultCut * (p.defaults || 0)); }
+function loanMax(p) {   // bigger with a better wage and more money, smaller after each default
+  const j = curJob(p), raw = (j ? j.wage * CFG.loanWage : 0) + Math.max(0, liquidAssets(p)) * CFG.loanAssets;
+  return Math.floor(raw * Math.max(0.25, 1 - CFG.loanDefaultCut * (p.defaults || 0)) / 50) * 50;
+}
 function applyLoan(p) {
+  if (p.time < 1) return {ok: false, msg: 'The Bank is closing. No time left.'};
+  if (p.loan > 0) return {ok: false, msg: 'Pay off your current loan first.'};
   const max = loanMax(p);
-  if (p.loan + CFG.loanStep > max) return {ok: false, msg: 'Loan denied. Max is $' + max + '.'};
-  p.loan += CFG.loanStep; p.cash += CFG.loanStep;
-  return {ok: true, msg: 'Loan approved: $' + CFG.loanStep + '.'};
+  p.time -= Math.min(CFG.loanTime, p.time);   // the paperwork takes a while, approved or not
+  if (max < CFG.loanMin || Math.random() >= loanApproveChance(p)) return {ok: false, msg: 'Loan denied.'};
+  p.loan = max; p.cash += max; p.loanDue = nextRentDue(G.week);
+  return {ok: true, msg: 'Loan approved: $' + max + '. Pay it in week ' + p.loanDue + '.'};
+}
+
+// Wild Willy: leaving the bank with cash on you, from week 4, is risky. Returns the news text, or null.
+function bankMugging(p) {
+  if (G.week < CFG.willyFromWeek || p.cash <= 0 || Math.random() >= CFG.willyChance) return null;
+  const lost = p.cash;
+  p.cash = 0; loseHap(p, CFG.willyHapLoss);
+  return THEME.thief + ' was waiting outside the Bank! You lost $' + lost + ' and ' + CFG.willyHapLoss + ' happiness.';
+}
+
+// A market crash (rarer when the economy is strong) wipes out savings and slashes stock prices. Run once a week.
+function marketCrash() {
+  const chance = CFG.crashBase + Math.max(0, 1 - G.eco) * 10 * CFG.crashWeak;
+  if (Math.random() >= chance) return false;
+  G.crashWeek = G.week;
+  G.stocks.forEach(s => { s.last = s.p; s.p = Math.max(5, Math.round(s.p * rnd(CFG.crashStocks[0], CFG.crashStocks[1]))); });
+  return true;
 }
 
 // Stock broker rules.
 function buyShare(p, i) {
   const s = G.stocks[i];
+  if (p.time < 1) return {ok: false, msg: 'No time left.'};
   if (p.cash < s.p) return {ok: false, msg: "You can't afford that."};
   p.cash -= s.p; p.shares[i]++;
   return {ok: true, msg: 'Bought 1 share of ' + s.n + '.'};
 }
 function sellShare(p, i) {
   const s = G.stocks[i];
+  if (p.time < 1) return {ok: false, msg: 'No time left.'};
   if (p.shares[i] <= 0) return {ok: false, msg: 'You own none.'};
   p.cash += s.p; p.shares[i]--;
   return {ok: true, msg: 'Sold 1 share of ' + s.n + '.'};

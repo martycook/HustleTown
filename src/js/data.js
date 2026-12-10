@@ -43,9 +43,20 @@ const CFG = {
   thiefLowCost: 0.15,
   thiefMinCash: 60,      // the pickpocket ignores you below this
   bankStep: 100,         // deposit / withdraw amount at the bank
-  loanStep: 200,         // loan taken or repaid at a time
-  loanBase: 300,         // loan limit when unemployed (otherwise wage x loanWageMult)
-  loanWageMult: 150,
+  loanPay: 45,           // each loan payment cuts the debt by this much...
+  loanFee: 5,            // ...plus this fee, which goes to the bank
+  loanWage: 80,          // a loan is about this many times your hourly wage...
+  loanAssets: 0.5,       // ...plus this share of your liquid assets (cash + savings + stocks - debt)
+  loanMin: 100,          // below this the bank turns you down
+  loanTime: 2,           // applying takes this many time units
+  loanDefaultCut: 0.25,  // each default cuts the approval chance by this much (min 10%) and the size by this share
+  loanHapLoss: 2,        // happiness lost whenever a loan payment is missed
+  willyChance: 1 / 31,   // chance of being mugged as you leave the bank...
+  willyFromWeek: 4,      // ...from this week on, and only if you carry cash
+  willyHapLoss: 3,
+  crashBase: 0.004,      // weekly chance of a market crash, plus crashWeak for each 0.1 the economy is below 1
+  crashWeak: 0.008,
+  crashStocks: [0.4, 0.6], // a crash cuts stock prices to this share
   pawnOffer: 0.4,        // pawn broker pays this share of what you paid
   pawnRedeem: 0.5,       // redeeming costs this share of what you paid
   pawnWeeks: 4,          // weeks you have to redeem
@@ -61,9 +72,7 @@ const CFG = {
   rentPeriod: 4,         // weeks in a month; rent is paid, and the Rent Office is open to everyone, in the last week of each
   extChance: 0.9,        // chance a Rent Extension is approved the first time you ask...
   extDrop: 0.2,          // ...less this much for every earlier request (min extMin)
-  extMin: 0.1,
-  loanInterest: 0.015,
-  bankInterest: 0.004
+  extMin: 0.1
 };
 
 // Locations, in clockwise ring order around the board.
@@ -95,7 +104,8 @@ const EMP = {
   hitech:  {name:'University',       jobs:[['Janitor',5],["Teacher's Aide",8],['Teacher',14,['acad']],['Professor',19,['research']]]},
   // Factory jobs follow the wiki: wage, shifts of experience, degrees and uniform (cloth 0 casual, 1 dress, 2 business suit).
   factory: {name:'Factory',          jobs:[['Janitor',7,[],{exp:10,cloth:0}],['Assembly Worker',8,['trade'],{exp:30,cloth:0}],['Secretary',9,['jr'],{exp:40,cloth:1}],["Machinist's Helper",10,['preeng'],{exp:40,cloth:0}],['Executive Secretary',18,['bus'],{exp:50,cloth:2}],['Machinist',19,['eng'],{exp:50,cloth:0}],['Department Manager',22,['jr','eng'],{exp:60,cloth:2}],['Engineer',23,['jr','eng'],{exp:60,cloth:2}],['General Manager',25,['bus','eng'],{exp:70,cloth:2}]]},
-  bank:    {name:'Bank',             jobs:[['Janitor',6],['Teller',10,['jr']],['Assistant Manager',14,['bus']],['Manager',20,['bus']],['Investment Broker',23,['bus','acad']]]},
+  // Bank jobs follow the wiki: wage, shifts of experience, degrees and uniform (dependability is not modelled).
+  bank:    {name:'Bank',             jobs:[['Janitor',6,[],{exp:10,cloth:0}],['Teller',10,['jr'],{exp:40,cloth:1}],['Assistant Manager',14,['bus'],{exp:50,cloth:2}],['Manager',19,['bus'],{exp:60,cloth:2}],['Broker',22,['bus','acad'],{exp:70,cloth:2}]]},
   market:  {name:"Brown's Market",   jobs:[['Stock Clerk',5],['Checker',6],['Butcher',9,['trade']],['Manager',13,['jr']]]},
   // Rent Office jobs follow the wiki: casual clothes, and the Groundskeeper still needs 10 shifts of experience (4th item overrides jobReq).
   rent:    {name:'Rent Office',      jobs:[['Groundskeeper',7,[],{exp:10,cloth:0}],['Apartment Manager',9,['jr'],{exp:30,cloth:0}]]}

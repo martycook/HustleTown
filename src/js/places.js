@@ -236,14 +236,14 @@ PLACE.bank = p => {
   R(PX, PY + 50, 62, 66, K.lblu); icon('pig', PX + 5, PY + 62, 52, 40);
   if (S.sub === 'broker') return broker(p);
   T('Savings $' + p.bank, PX + 66, PY + 30, K.dblu);
-  T('Loan $' + p.loan, PX + 66, PY + 39, K.dred);
+  T('Loan $' + p.loan + (p.loan > 0 ? ' due wk ' + p.loanDue : ''), PX + 66, PY + 39, K.dred);
   const x = PX + 64, w = PW - 66;
   const row = (i, label, fn) => ROW(x, PY + 50 + i * 13, w, 12, label, fn);
   row(0, 'Deposit $' + CFG.bankStep, () => afterAction(bankDeposit(p)));
   row(1, 'Withdraw $' + CFG.bankStep, () => afterAction(bankWithdraw(p)));
-  row(2, 'Loan Payment', () => afterAction(loanPayment(p)));
+  row(2, 'Loan Payment $' + (CFG.loanPay + CFG.loanFee), () => afterAction(loanPayment(p)));
   row(3, 'Apply For Loan', () => afterAction(applyLoan(p)));
-  row(4, 'See The Broker', () => { S.sub = 'broker'; });
+  row(4, 'See The Broker', () => { if (p.time < 1) afterAction({ok: false, msg: 'No time left.'}); else S.sub = 'broker'; });
   workBtn('bank');
   doneBtn();
 };
