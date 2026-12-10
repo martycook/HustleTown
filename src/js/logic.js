@@ -355,16 +355,18 @@ function weekendFlavour(p, pages) {
   p.cash -= cost; p.hap += ev.h;
   addPage(pages, 'Oh What a Weekend!', ev.t + (cost ? '\n\nYou spent $' + cost + '.' : ''), 'week');
 }
-// A loan is paid at the Bank in the last week of each month (see loanPayment). Missing it is a default.
+// A loan payment is due in the last week of each month (see loanPayment). Missing it by the end of that turn is a default,
+// and the player stays in default until they have made one payment for every month missed. The warning comes at the start of the turn (loanNotice).
 function weekendLoan(p, pages) {
-  if (p.loan <= 0) return;
-  if (G.week >= p.loanDue) {
-    p.defaults = (p.defaults || 0) + 1; p.loanDue = nextRentDue(p.loanDue);
-    loseHap(p, CFG.loanHapLoss);
-    addPage(pages, 'Loan Default', 'You missed your loan payment. The Bank will be less willing to lend to you again, and you lose some happiness.', 'sad');
-  } else if (G.week >= p.loanDue - 1) {
-    addPage(pages, 'Reminder', 'Your loan payment is due at the Bank next week.', 'click');
-  }
+  if (p.loan <= 0 || G.week < p.loanDue) return;
+  p.defaults = (p.defaults || 0) + 1; p.loanMissed = (p.loanMissed || 0) + 1; p.loanDue = nextRentDue(p.loanDue);
+  loseHap(p, CFG.loanHapLoss);
+  addPage(pages, 'Loan Default', 'You missed your loan payment. The Bank will be less willing to lend to you, and you lose ' + CFG.loanHapLoss + ' happiness.', 'sad');
+}
+function loanNotice(p) {
+  if (p.loan <= 0 || G.week < p.loanDue) return [];
+  if ((p.loanMissed || 0) > 0) return [{title: 'Loan Delinquent', text: 'You are behind on your loan payments. Make a payment at the Bank this turn or you will default again.', sound: 'sad'}];
+  return [{title: 'Loan Payable', text: 'Your loan payment is due. Make at least one payment at the Bank this turn, or you will default.', sound: 'click'}];
 }
 // Eats one week of food. Returns true when some food spoiled (more than the fridge holds).
 function weekendFood(p, pages) {
@@ -612,30 +614,33 @@ function bankWithdraw(p) {
   p.bank -= a; p.cash += a;
   return {ok: true, msg: 'Withdrew $' + a + '.'};
 }
+function inDefault(p) { return (p.loanMissed || 0) > 0 && p.loan > 0; }
 function loanPayment(p) {
   if (p.loan <= 0) return {ok: false, msg: 'You have no loan.'};
-  const a = Math.min(CFG.loanPay, p.loan), cost = a + CFG.loanFee;
+  const full = p.loan < CFG.loanPay + CFG.loanFee, a = full ? p.loan : CFG.loanPay, cost = full ? p.loan : a + CFG.loanFee;
   if (p.cash < cost) return {ok: false, msg: "You can't afford that."};
   p.cash -= cost; p.loan -= a;
-  if (p.loan <= 0) return {ok: true, msg: 'Loan paid off! Cost $' + cost + '.'};
-  p.loanDue = nextRentDue(p.loanDue);   // a payment covers the month; paying again buys another
+  if (p.loan <= 0) { p.loanMissed = 0; return {ok: true, msg: 'Loan paid off! Cost $' + cost + '.'}; }
+  if (p.loanMissed > 0) p.loanMissed--;               // catching up on a missed month
+  else p.loanDue = nextRentDue(p.loanDue);            // otherwise the next payment is a month away
   return {ok: true, msg: 'Paid $' + a + ' of your loan plus a $' + CFG.loanFee + ' fee. Next due week ' + p.loanDue + '.'};
 }
-function liquidAssets(p) { return p.cash + p.bank + stockValue(p) - p.loan; }
-function loanApproveChance(p) { return Math.max(0.1, 1 - CFG.loanDefaultCut * (p.defaults || 0)); }
-function loanMax(p) {   // bigger with a better wage and more money, smaller after each default
-  const j = curJob(p), raw = (j ? j.wage * CFG.loanWage : 0) + Math.max(0, liquidAssets(p)) * CFG.loanAssets;
-  return Math.floor(raw * Math.max(0.25, 1 - CFG.loanDefaultCut * (p.defaults || 0)) / 50) * 50;
+// Wiki: Liquidity = wage + liquid assets / 1000 (cash, savings, stocks); Risk = 5 + defaults + debt / 100 + 1 while in debt.
+function liquidAssets(p) { return p.cash + p.bank + stockValue(p); }
+function loanLiquidity(p) { const j = curJob(p); return (j ? j.wage : 0) + liquidAssets(p) / 1000; }
+function loanRisk(p) { return CFG.loanRisk + (p.defaults || 0) + p.loan / 100 + (p.loan > 0 ? 1 : 0); }
+function loanOffer(p) {   // what the Bank would lend right now; 0 means it would refuse
+  if (inDefault(p)) return 0;
+  return Math.max(0, Math.round(CFG.loanUnit * (loanLiquidity(p) - loanRisk(p))));
 }
 function applyLoan(p) {
   if (p.time < 1) return {ok: false, msg: 'The Bank is closing. No time left.'};
-  if (!p.job) { loseHap(p, CFG.loanDeniedHapLoss[0]); return {ok: false, msg: 'The Bank does not lend to the unemployed.'}; }
-  if (p.loan > 0) { loseHap(p, CFG.loanDeniedHapLoss[1]); return {ok: false, msg: 'Pay off your current loan first.'}; }
-  const max = loanMax(p);
-  p.time -= Math.min(CFG.loanTime, p.time);   // the paperwork takes a while, approved or not
-  if (max < CFG.loanMin || Math.random() >= loanApproveChance(p)) { loseHap(p, CFG.loanDeniedHapLoss[0]); return {ok: false, msg: 'Loan denied.'}; }
-  p.loan = max; p.cash += max; p.hap += 5; p.loanDue = nextRentDue(G.week);
-  return {ok: true, msg: 'Loan approved: $' + max + '. Pay it in week ' + p.loanDue + '.'};
+  p.time -= Math.min(CFG.loanTime, p.time);
+  const size = loanOffer(p);
+  if (size <= 0) { loseHap(p, CFG.loanDeniedHapLoss); return {ok: false, msg: 'Loan denied.'}; }
+  if (p.loan <= 0) p.loanDue = nextRentDue(G.week);
+  p.loan += size; p.cash += size; p.hap += CFG.loanApprovedHap;
+  return {ok: true, msg: 'Loan approved: $' + size + '. Pay it in week ' + p.loanDue + '.'};
 }
 
 // Wild Willy: leaving the bank with cash on you, from week 4, is risky. Returns the news text, or null.

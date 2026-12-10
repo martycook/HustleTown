@@ -62,18 +62,17 @@ const CFG = {
   bankStep: 100,         // deposit / withdraw amount at the bank
   loanPay: 45,           // each loan payment cuts the debt by this much...
   loanFee: 5,            // ...plus this fee, which goes to the bank
-  loanWage: 80,          // a loan is about this many times your hourly wage...
-  loanAssets: 0.5,       // ...plus this share of your liquid assets (cash + savings + stocks - debt)
-  loanMin: 100,          // below this the bank turns you down
+  loanRisk: 5,           // base Risk Factor; Liquidity (wage + liquid assets / 1000) must beat it to be approved
+  loanUnit: 100,         // loan size = this x (Liquidity - Risk)
   loanTime: 2,           // applying takes this many time units
-  loanDefaultCut: 0.25,  // each default cuts the approval chance by this much (min 10%) and the size by this share
   loanHapLoss: 1,        // happiness lost whenever a loan payment is missed
+  loanApprovedHap: 5,    // happiness for an approved loan
   willyChance: 1 / 31,   // chance of being mugged as you leave the bank...
   willyFromWeek: 4,      // ...from this week on, and only if you carry cash
   willyHapLoss: 3,
   willyMarketChance: 1 / 51, // ...and as you leave Black's Market
   burglaryHapLoss: 4,    // apartment robbed by Wild Willy
-  loanDeniedHapLoss: [2, 1], // refused a loan: with no loan, with a loan already
+  loanDeniedHapLoss: 1,  // refused a loan
   crashHapLoss: [1, 2, 3],   // minor, moderate, major crash
   crashStockHapLoss: [1, 2, 5], // extra, if you hold $1000 or more in stocks
   crashJobHapLoss: 7,    // lost your job to a crash

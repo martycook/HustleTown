@@ -263,7 +263,7 @@ PLACE.bank = p => {
   row(0, 'Deposit $' + CFG.bankStep, () => afterAction(bankDeposit(p)));
   row(1, 'Withdraw $' + CFG.bankStep, () => afterAction(bankWithdraw(p)));
   row(2, 'Loan Payment $' + (CFG.loanPay + CFG.loanFee), () => afterAction(loanPayment(p)));
-  row(3, 'Apply For Loan', () => afterAction(applyLoan(p)));
+  row(3, loanOffer(p) > 0 ? 'Apply: $' + loanOffer(p) : 'Apply For Loan', () => afterAction(applyLoan(p)));
   row(4, 'See The Broker', () => { if (p.time < 1) afterAction({ok: false, msg: 'No time left.'}); else S.sub = 'broker'; });
   workBtn('bank');
   doneBtn();
