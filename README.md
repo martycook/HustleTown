@@ -13,7 +13,7 @@ Open `src/index.html` in a browser (Chrome, Edge or Firefox). That's it.
 
 - 1-4 human players (hot-seat) race an optional computer rival, Smith, to reach all four goals: **wealth, happiness, education and career**.
 - Each player has 60 time units a week. Work, study, shop, bank and eat, then end the week.
-- Each weekend brings events: interest, food spoilage, sickness, clothes wear, appliance breakage, pickpockets, layoffs, pawn deadlines and rent.
+- Each weekend brings an outing or random event (tickets force one) plus interest, food spoilage, sickness, clothes wear, appliance breakage, burglars, pawn deadlines, loan payments and rent. Market crashes and booms can strike from week 8.
 - Goals are 10-100 each (default 50) and can be set per player.
 - Music: `M` toggles, sound effects: `S` toggles. The game auto-saves at the start of each round; "Restore Game" on the title screen reloads it.
 
