@@ -100,7 +100,7 @@ PLACE.monolith = p => {
       p.cash -= c;   // eating takes no time
       let bonus = 0;
       if (b[3] === 'food') { p.ateOut = true; if (!p.foodHap && b[2]) { p.foodHap = true; bonus = b[2]; } }   // one food bonus a turn
-      else if (!p.drinkHap && b[2]) { p.drinkHap = true; bonus = b[2]; }                                      // one drink bonus a turn
+      else if (typeof p.drinkHap !== "object" && (p.drinkHap = {}), !p.drinkHap[i] && b[2]) { p.drinkHap[i] = true; bonus = b[2]; }                                // first of each drink a turn
       p.hap += bonus;
       Snd.buy();
       afterAction({ok: true, msg: b[3] === 'food' ? 'Yum! Full for the week!' + (bonus ? ' (+' + bonus + ' happiness)' : '') : (bonus ? 'Refreshing! (+' + bonus + ' happiness)' : 'Glug glug.')});
