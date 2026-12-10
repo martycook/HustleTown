@@ -91,7 +91,7 @@ function refreshPrices() {
   G.mult.fee = rnd(0.95, 1.1);
 }
 function price(key, base) { return Math.max(1, Math.round(base * G.eco * (G.mult[key] || 1))); }
-function rentQuote(k) { return Math.round((k === 'security' ? 540 : 380) * G.eco * (G.mult['rent' + k] || 1)); }
+function rentQuote(k) { return Math.round((k === 'security' ? CFG.securityRent : 380) * G.eco * (G.mult['rent' + k] || 1)); }
 function courseFee() { return Math.round(CFG.enrollBase * G.eco); }
 
 function updateEconomy() {

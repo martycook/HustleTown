@@ -54,7 +54,8 @@ const CFG = {
   noOpenings: 0.12,      // chance an application for a non-entry job is refused until the end of the turn
   raiseChance: 0.8,      // chance a raise request succeeds when the economy has improved
   crashWageCut: [0.1, 0.25], // survivors of a crash lose this share of their wage
-  thiefSecure: 0.03,     // pickpocket chance per weekend (secure lofts / low-cost)
+  securityRent: 475,     // base rent of Le Security Apartments (low-cost is cheaper, but the economy can swap that)
+  thiefSecure: 0,        // pickpocket chance per weekend: the Security Apartments are never robbed
   thiefLowCost: 0.15,
   thiefMinCash: 60,      // the pickpocket ignores you below this
   bankStep: 100,         // deposit / withdraw amount at the bank
@@ -92,7 +93,7 @@ const CFG = {
 const RING = ['security','rent','lowcost','pawn','zmart','monolith','qt','socket','hitech','employ','factory','bank','market'];
 
 const LOCS = {
-  security:{name:'Secure Lofts',        r:[0,0,69,56],    sign:['SECURE','LOFTS']},
+  security:{name:'Le Security Apartments',        r:[0,0,69,56],    sign:['SECURE','LOFTS']},
   rent:    {name:'Rent Office',         r:[69,0,61,56],   sign:['RENT','OFFICE']},
   lowcost: {name:'Low-Cost Apartment',  r:[130,0,61,56],  sign:['LOW-COST','HOUSING']},
   pawn:    {name:'Pawn Shop',           r:[191,0,61,56],  sign:['PAWN SHOP']},

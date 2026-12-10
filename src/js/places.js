@@ -175,7 +175,7 @@ PLACE.lowcost = PLACE.security = (p, id) => {
   const sec = id === 'security';
   if (p.home === id) {
     drawApt(sec, p);
-    banner(PX, PY, PW, 22, sec ? K.dblu : K.pur, sec ? 'SECURE LOFTS' : 'LOW-COST APARTMENT', sec ? K.cyan : K.lgrn, sec ? 2 : 1);
+    banner(PX, PY, PW, 22, sec ? K.dblu : K.pur, sec ? 'LE SECURITY APTS' : 'LOW-COST APARTMENT', sec ? K.cyan : K.lgrn, sec ? 2 : 1);
     BTN(PX + 2, PY + PH - 14, 46, 12, 'RELAX', () => { const r = doRelax(p); if (r.ok) Snd.relax(); afterAction(r); });
     doneBtn();
   } else {
@@ -218,10 +218,10 @@ PLACE.rent = p => {
     rows.push(['Pay Rent', '$' + p.rentAmt, () => { const r = payRent(p); if (r.ok) Snd.buy(); afterAction(r); }]);
     if (p.rentDue <= G.week) rows.push(['Ask For Extension', '', () => afterAction(askExtension(p))]);
     ['lowcost', 'security'].forEach(k => {
-      const q = switchCost(p, k), name = k === 'security' ? 'Secure Lofts' : 'Low-Cost';
+      const q = switchCost(p, k), name = k === 'security' ? 'Le Security Apartments' : 'Low-Cost';
       rows.push(['Rent ' + name, '$' + q, () => {
         if (p.home === k) return afterAction({ok: false, msg: 'You already live there.'});
-        confirmBuy('Move to ' + (k === 'security' ? 'the Secure Lofts' : 'the Low-Cost apartment') + ' for $' + q + '? Rent you prepaid here is lost.', () => {
+        confirmBuy('Move to ' + (k === 'security' ? 'Le Security Apartments' : 'the Low-Cost apartment') + ' for $' + q + '? Rent you prepaid here is lost.', () => {
           const r = switchApartment(p, k); if (r.ok) Snd.buy(); afterAction(r);
         });
       }]);
