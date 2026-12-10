@@ -137,7 +137,7 @@ PLACE.market = p => {
     if (p.time < 1) return afterAction({ok: false, msg: 'No time left to read it.'});
     if (p.cash < 1) return afterAction({ok: false, msg: "You can't afford that."});
     p.cash -= 1; p.time -= 1; Snd.coin();   // reading takes an hour
-    D = {kind: 'news', head: G.news.head, lines: G.news.lines};
+    D = {kind: 'news', head: paperHead(), lines: G.news.lines};
   }});
   store('market', "BLACK'S", '#e0d0ec', '#38384c', K.red, rows, {icon: 'food'});
 };

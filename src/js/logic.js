@@ -107,6 +107,7 @@ function updateEconomy() {
     const d = rnd(-0.1, 0.14);
     G.eco = clamp(G.eco * (1 + d), 0.8, 1.45);
     G.trend = d;
+    if (d > 0.05) G.boomWeek = G.week;   // an economic boom
   }
   refreshPrices();
   const tip = G.tip; G.tip = null;                       // last week's headline (if it was a stock tip) plays out now
@@ -124,18 +125,24 @@ function pickHeadline() {   // random, never the same as last week's
   const pool = HEADLINES.filter(h => h !== G.lastHead);
   return pick(pool);
 }
+// Headline for a serious economic event this week (boom or crash), else null. Such a week also gives every player a free newspaper.
+function econEventHead() {
+  if (G.crashWeek === G.week) return NEWS_CRASH[G.crashLvl || 0];
+  if (G.boomWeek === G.week) return NEWS_BOOM;
+  return null;
+}
+// What the paper says for the player this turn: Wild Willy's work (reset each turn) beats the week's headline.
+function paperHead() { return G.willyHead || G.news.head; }
 function makeNews() {
   const lines = [];
   let head;
-  if (G.crashWeek === G.week) head = 'MARKET CRASH! SAVINGS WIPED OUT, STOCKS PLUNGE';
-  else if (G.trend > 0.05) head = 'PRICES RISING! COST OF LIVING UP ' + Math.round(G.trend * 100) + '% THIS MONTH';
-  else if (G.trend < -0.04) head = 'PRICES FALLING! SHOPPERS CHEER';
+  const ev = econEventHead();   // a serious economic event supersedes the random headline (wiki: Newspaper)
+  if (ev) head = ev;
   else if (Math.random() < CFG.tipChance) {              // a stock tip: foretells next week's move, usually correctly
     const i = ri(0, G.stocks.length - 1), dir = Math.random() < 0.5 ? 1 : -1;
     G.tip = {i, dir, reliable: Math.random() < CFG.tipReliable};
     head = pick(STOCK_NEWS[G.stocks[i].n][dir > 0 ? 'up' : 'down']);
   } else head = pickHeadline();
-  if (!G.tip && G.crashWeek !== G.week && Math.random() < 0.2) head = THEME.thief.toUpperCase() + ' HAS LIFTED ANOTHER WALLET';
   G.lastHead = head;
   lines.push('Economy index: ' + Math.round(G.eco * 100) + '.');
   if (G.jones) {
@@ -422,6 +429,7 @@ function apartmentRobbery(p) {
   const stolen = own.filter(() => Math.random() < CFG.burglaryItemChance);
   if (!stolen.length) return pages;
   stolen.forEach(k => delete p.items[k]);
+  G.willyHead = THEME.thief.toUpperCase() + ' RIPS OFF ANOTHER APARTMENT';
   loseHap(p, CFG.burglaryHapLoss);
   pages.push({title: 'Burglary!', text: THEME.thief + ' broke into your apartment and took your ' + stolen.map(k => ITEMS[k].n).join(', ') + '! (-' + CFG.burglaryHapLoss + ' happiness)', sound: 'steal'});
   return pages;
@@ -635,6 +643,7 @@ function bankMugging(p, place) {
   if (G.week < CFG.willyFromWeek || p.cash <= 0 || Math.random() >= (place === 'market' ? CFG.willyMarketChance : CFG.willyChance)) return null;
   const lost = p.cash;
   p.cash = 0; loseHap(p, CFG.willyHapLoss);
+  G.willyHead = THEME.thief.toUpperCase() + ' HAS LIFTED ANOTHER WALLET';
   return THEME.thief + ' was waiting outside the ' + (place === 'market' ? "Black's Market" : 'Bank') + '! You lost $' + lost + ' and ' + CFG.willyHapLoss + ' happiness.';
 }
 
@@ -644,6 +653,7 @@ function marketCrash() {
   if (Math.random() >= chance) return false;
   G.crashWeek = G.week;
   const sev = rnd(0.2, 1), lvl = sev < 0.4 ? 0 : sev < 0.7 ? 1 : 2;   // minor, moderate, major
+  G.crashLvl = lvl;
   G.players.forEach(p => loseHap(p, CFG.crashHapLoss[lvl] + (stockValue(p) >= 1000 ? CFG.crashStockHapLoss[lvl] : 0)));   // judged by the prices before the crash
   G.stocks.forEach(s => { s.last = s.p; s.p = Math.max(5, Math.round(s.p * rnd(CFG.crashStocks[0], CFG.crashStocks[1]))); });
   // The worse the crash, the likelier each worker loses their job; the rest take a pay cut. Told to them at their next turn.

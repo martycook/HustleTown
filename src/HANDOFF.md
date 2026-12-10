@@ -58,7 +58,7 @@ Tests write results to `<pre id="playout">`; read with `chrome --headless=new --
 - Food counts ("N of N weeks") appear only on the Stats screen.
 
 ## Known gaps and ideas
-- Done: 20 random weekly headlines (`HEADLINES`, never the same twice in a row, `pickHeadline`), and doctor/clinic flavour lines (`DOCTOR_LINES`, `CLINIC_LINES`). The weekend card holds about 8 short lines, so keep new text brief.
+- Done: the wiki's random headlines (`HEADLINES`, never the same twice in a row, `pickHeadline`), boom/crash headlines (`NEWS_BOOM`, `NEWS_CRASH`) that give every player a free paper, and Willy headlines (`G.willyHead`, reset each turn), and doctor/clinic flavour lines (`DOCTOR_LINES`, `CLINIC_LINES`). The weekend card holds about 8 short lines, so keep new text brief.
 - Done: weekend random events (`EVENTS`, `weekendEvent`, `CFG.eventChance`), Employee of the Month bonus (`weekendPerformance`), stock-tip headlines (`STOCK_NEWS`, `G.tip`: the headline foretells next week's move, right 80% of the time), and a "Continue Game" title button. Restoring a save deletes it (`restoreGame` clears it after `startTurn`); the game autosaves again at the start of each later week.
 - Degrees follow the Jones in the Fast Lane wiki: 11 degrees (`DEGREES`; only Jr. College and Trade School open at the start; chains jr>bus, jr>acad>grad>postdoc>research>publish, trade>etech, trade>preeng>eng). Jobs name the specific degrees they need as a third element in `EMP` (`jobReq(emp, idx).degs`, `hasDegrees`); most jobs need none and the top ones need two.
 - Study shortcuts: a degree takes 10 classes, minus 1 for owning a computer and minus 1 for owning the whole library (encyclopedia, dictionary and atlas from Penny's); `classesNeeded` in `logic.js`, amounts in `CFG`.

@@ -540,7 +540,9 @@ function checkMugging(next) {
   const m = S.scr === 'loc' && (S.id === 'bank' || S.id === 'market') ? bankMugging(P_(), S.id) : null;
   if (!m) { next(); return; }
   Snd.steal();
-  D = {kind: 'card', title: THEME.paper, text: m, buttons: [{label: 'DONE', fn: () => closeDlg(next)}]};
+  // The mugging also earns a free paper, which now carries Willy's headline.
+  const paper = () => { D = {kind: 'news', head: paperHead(), lines: G.news.lines, fn: next}; };
+  D = {kind: 'card', title: THEME.paper, text: m, buttons: [{label: 'DONE', fn: () => closeDlg(paper)}]};
 }
 function leaveLoc() {
   const p = P_();
@@ -562,6 +564,7 @@ function startTurn() {
   const p = P_();
   if (p.won) { return nextPlayer(); }
   rollZmart();
+  G.willyHead = null;   // a Willy headline only lasts for the turn it happened in
   const wiped = beginTurn(p), note = p.crashNote; p.crashNote = null;
   const made = computerIncome(p);
   cookingHap(p);
@@ -570,7 +573,10 @@ function startTurn() {
   Snd.week();
   if (wiped || note) D = {kind: 'card', title: 'Market Crash!', text: p.name + '\n\nThe market crashed.' + (wiped ? ' The Bank lost your savings: $' + wiped + ' is gone!' : '') + (note ? ' ' + note : ''), buttons: [{label: 'DONE', fn: () => closeDlg()}]};
   else if (made) D = {kind: 'card', title: 'Computer Pays Off', text: p.name + '\n\nYou made $' + made + ' using your computer! (+' + CFG.computerIncomeHap + ' happiness)', buttons: [{label: 'DONE', fn: () => closeDlg()}]};
-  if (repairs.length) { const shown = D; showPages(repairs, () => { D = shown; }); }
+  // A free newspaper (no time to read) comes after any other cards when the economy had a serious event or Willy burgled you.
+  const shown = D;
+  const paper = (econEventHead() || G.willyHead) ? {kind: 'news', head: paperHead(), lines: G.news.lines, fn: () => { D = shown; }} : shown;
+  if (repairs.length) showPages(repairs, () => { D = paper; }); else D = paper;
   if (G.turn === 0) saveGame();
 }
 function endWeek() {
