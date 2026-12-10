@@ -56,8 +56,10 @@ PLACE.zmart = p => {
     rows.push({label: ev[1], price: '$' + c, fn: () => {
       if (p.cash < c) return afterAction({ok: false, msg: "You can't afford that."});
       if (p.time < 5) return afterAction({ok: false, msg: 'Not enough time.'});
-      p.cash -= c; p.time -= 5; p.hap += ev[3];
-      Snd.buy(); afterAction({ok: true, msg: 'You had fun! (+' + ev[3] + ' happiness)'});
+      p.cash -= c; p.time -= 5;
+      p.ticketHap = p.ticketHap || {};
+      const bonus = p.ticketHap[ev[0]] ? 0 : ev[3]; p.ticketHap[ev[0]] = true; p.hap += bonus;   // first ticket of each kind a turn
+      Snd.buy(); afterAction({ok: true, msg: 'You had fun!' + (bonus ? ' (+' + bonus + ' happiness)' : '')});
     }});
   });
   store('zmart', "PENNY'S", '#7cd8b0', '#c83c3c', K.wht, rows, {icon: 'tv'});

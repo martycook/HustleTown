@@ -37,7 +37,9 @@ const CFG = {
   doctorFee: [40, 90],   // doctor's bill (scaled by the economy)
   sickTime: [8, 12],     // time units lost the following week
   clinicWait: 4,         // extra time lost when you cannot pay the doctor
-  sickHapLoss: 3,        // happiness lost to hunger or illness
+  hungerHapLoss: 2,      // happiness lost to hunger
+  sickHapLoss: 4,        // happiness lost to a doctor visit
+  spoilHapLoss: [1, 2],  // food spoiled: with a refrigerator (too much food), without one
   happyEnough: 30,       // happiness at which random illness is halved
   breakSocket: 1 / 51,   // chance per turn an appliance bought at Volt City breaks (only when you hold more than breakMinCash)
   breakUsed: 1 / 36,     // ...and one bought at Penny's or from the pawn shop
@@ -66,10 +68,17 @@ const CFG = {
   loanMin: 100,          // below this the bank turns you down
   loanTime: 2,           // applying takes this many time units
   loanDefaultCut: 0.25,  // each default cuts the approval chance by this much (min 10%) and the size by this share
-  loanHapLoss: 2,        // happiness lost whenever a loan payment is missed
+  loanHapLoss: 1,        // happiness lost whenever a loan payment is missed
   willyChance: 1 / 31,   // chance of being mugged as you leave the bank...
   willyFromWeek: 4,      // ...from this week on, and only if you carry cash
   willyHapLoss: 3,
+  willyMarketChance: 1 / 51, // ...and as you leave Black's Market
+  burglaryHapLoss: 4,    // apartment robbed by Wild Willy
+  loanDeniedHapLoss: [2, 1], // refused a loan: with no loan, with a loan already
+  crashHapLoss: [1, 2, 3],   // minor, moderate, major crash
+  crashStockHapLoss: [1, 2, 5], // extra, if you hold $1000 or more in stocks
+  crashJobHapLoss: 7,    // lost your job to a crash
+  crashWageHapLoss: 3,   // pay cut from a crash
   crashBase: 0.004,      // weekly chance of a market crash, plus crashWeak for each 0.1 the economy is below 1
   crashWeak: 0.008,
   crashStocks: [0.4, 0.6], // a crash cuts stock prices to this share
@@ -131,9 +140,9 @@ const EMP_LABEL = {zmart:"Penny's Discount",monolith:'Titan Burgers',qt:'Snazzy 
 
 const CLOTH_NAMES = ['casual','dress','business'];
 const CLOTH = [
-  {k:'casual',  n:'Casual Clothes', base:77,  dur:12, hap:2},
-  {k:'dress',   n:'Dress Clothes',  base:132, dur:16, hap:3},
-  {k:'business',n:'Business Suit',  base:312, dur:20, hap:5}
+  {k:'casual',  n:'Casual Clothes', base:77,  dur:12, hap:0},
+  {k:'dress',   n:'Dress Clothes',  base:132, dur:16, hap:1},
+  {k:'business',n:'Business Suit',  base:312, dur:20, hap:2}
 ];
 
 // What a job needs: clothes level, shifts worked, and the specific degrees (degs).
@@ -151,27 +160,32 @@ function jobReq(emp, idx) {
   };
 }
 
-// Possessions. hap = [_, cheap quality, good quality]
+// Possessions. Happiness comes from buying one you do not own yet (BUYHAP) and from nothing else.
 const ITEMS = {
-  fridge:  {n:'Refrigerator', hap:[0,3,6],  icon:'fridge'},
-  freezer: {n:'Freezer',      hap:[0,2,4],  icon:'fridge'},
-  stove:   {n:'Stove',        hap:[0,3,6],  icon:'stove'},
-  ctv:     {n:'Color TV',     hap:[0,5,9],  icon:'tv'},
-  bwtv:    {n:'Black & White TV', hap:[0,4,4], icon:'tv'},
-  vcr:     {n:'VCR',          hap:[0,3,5],  icon:'vcr'},
-  stereo:  {n:'Stereo',       hap:[0,4,7],  icon:'stereo'},
-  micro:   {n:'Microwave',    hap:[0,2,4],  icon:'micro'},
-  hottub:  {n:'Hot Tub',      hap:[0,5,10], icon:'tub'},
-  computer:{n:'Computer',     hap:[0,3,3],  icon:'computer', edu:4},
-  encyc:   {n:'Encyclopedia', hap:[0,3,3],  icon:'books', edu:4},
-  dict:    {n:'Dictionary',   hap:[0,2,2],  icon:'books'},
-  atlas:   {n:'Atlas',        hap:[0,2,2],  icon:'books'}
+  fridge:  {n:'Refrigerator', icon:'fridge'},
+  freezer: {n:'Freezer',      icon:'fridge'},
+  stove:   {n:'Stove',        icon:'stove'},
+  ctv:     {n:'Color TV',     icon:'tv'},
+  bwtv:    {n:'Black & White TV', icon:'tv'},
+  vcr:     {n:'VCR',          icon:'vcr'},
+  stereo:  {n:'Stereo',       icon:'stereo'},
+  micro:   {n:'Microwave',    icon:'micro'},
+  hottub:  {n:'Hot Tub',      icon:'tub'},
+  computer:{n:'Computer',     icon:'computer', edu:4},
+  encyc:   {n:'Encyclopedia', icon:'books', edu:4},
+  dict:    {n:'Dictionary',   icon:'books'},
+  atlas:   {n:'Atlas',        icon:'books'}
 };
 // Stores: base prices (the weekly price is base * economy * a small random wobble)
 const STORES = {
   socket: {q:2, stock:[['fridge',876],['freezer',513],['stove',570],['ctv',525],['vcr',333],['stereo',412],['micro',330],['hottub',1255],['computer',1599]]},
   zmart:  {q:1, stock:[['fridge',650],['stove',490],['ctv',450],['vcr',250],['bwtv',110],['stereo',450],['micro',220],['encyc',584],['dict',120],['atlas',185]],
-           events:[['baseball','Baseball Tickets',55,4],['theatre','Theatre Tickets',36,3]]}
+           events:[['baseball','Baseball Tickets',55,2],['theatre','Theatre Tickets',36,2]]}
+};
+// Happiness for buying an item you do not already own, by store (wiki).
+const BUYHAP = {
+  socket: {fridge: 1, freezer: 2, stove: 1, ctv: 2, vcr: 2, stereo: 2, micro: 2, hottub: 3, computer: 3},
+  zmart:  {fridge: 1, stove: 1, ctv: 1, bwtv: 1, vcr: 1, stereo: 1, micro: 1, encyc: 1, dict: 1, atlas: 1}
 };
 const FOOD = [[1,55],[2,100],[4,190]];   // Black's Market Fresh Food: weeks, base price (+1 happiness per week bought, first purchase a turn)
 // [name, base price, happiness, kind]: fast food (feeds you; one happiness bonus a turn) and soft drinks (first one a turn counts).

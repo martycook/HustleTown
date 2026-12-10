@@ -334,7 +334,7 @@ SCR.goals = () => {
   const total = GOAL_KEYS.reduce((a, k) => a + p.goal[k], 0);
   T('Goal Points = ' + total + ' (40-400)', PX + PW / 2, PY + 22, K.blk, {align: 'c'});
   drawMeters({w: 0, h: 0, e: 0, c: 0}, p.goal, true);
-  BTN(PX + 4, PY + PH - 16, 14, 12, '?', () => say('Drag each star to set a goal. Wealth: net worth in hundreds of dollars. Happiness, Education and Career are points. Your total can be anywhere from 40 to 400 goal points: more points is a longer game. Reach all four to win!', [{label: 'OK'}]));
+  BTN(PX + 4, PY + PH - 16, 14, 12, '?', () => say('Drag each star to set a goal. Wealth: cash, bank savings and stocks, one point per $100 (items do not count). Happiness, Education and Career are points. Your total can be anywhere from 40 to 400 goal points: more points is a longer game. Reach all four to win!', [{label: 'OK'}]));
   BTN(PX + PW - 50, PY + PH - 16, 46, 12, 'DONE', () => {
     if (S.who < SETUP.n - 1) S = {scr: 'charsel'};                 // next human picks an avatar, then sets goals
     else if (S.who === SETUP.n - 1) S = {scr: 'challenge'};        // all humans done: ask about the rival
@@ -536,7 +536,7 @@ function visit(id) {
 }
 // Leaving the bank can get you mugged; carries on with next() once the news card is dismissed.
 function checkMugging(next) {
-  const m = S.scr === 'loc' && S.id === 'bank' ? bankMugging(P_()) : null;
+  const m = S.scr === 'loc' && (S.id === 'bank' || S.id === 'market') ? bankMugging(P_(), S.id) : null;
   if (!m) { next(); return; }
   Snd.steal();
   D = {kind: 'card', title: THEME.paper, text: m, buttons: [{label: 'DONE', fn: () => closeDlg(next)}]};
