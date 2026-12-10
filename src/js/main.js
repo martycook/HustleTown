@@ -17,6 +17,7 @@
     else if (what === 'winning') S = {scr: 'winning', prev: {scr: 'board'}};
     else if (what === 'game') S = {scr: 'game', prev: {scr: 'board'}};
     else if (what === 'options') S = {scr: 'options', prev: {scr: 'board'}};
+    else if (what === 'about') S = {scr: 'about', prev: {scr: 'board'}};
     else if (what === 'menu') { S = {scr: 'board'}; MENU = 'game'; }
     else if (what === 'board') S = {scr: 'board'};
     else if (what === 'sick') { S = {scr: 'board'}; p.items = {}; p.food = 3; p.hap = 5; const sv = CFG.sickSpoiled; CFG.sickSpoiled = 1; endWeek(); CFG.sickSpoiled = sv; closeDlg(D.buttons[0].fn); }

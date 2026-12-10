@@ -419,6 +419,21 @@ SCR.game = () => {
   BTN(PX + PW - 50, PY + PH - 16, 46, 12, 'DONE', closeScreen);
 };
 
+// ---- about: title, version and copyright ---------------------------------------
+SCR.about = () => {
+  S.noClock = !G;
+  drawBoard(); panel('#6c88e0');
+  box(PX, PY, PW, 18, K.lblu);
+  T('ABOUT', PX + PW / 2, PY + 6, K.dblu, {align: 'c'});
+  const cx = PX + PW / 2;
+  T(THEME.title, cx, PY + 40, K.blk, {align: 'c', sc: 2, sh: K.wht});
+  T('Version ' + THEME.version, cx, PY + 64, K.dblu, {align: 'c'});
+  const cr = THEME.copyright.match(/^(.*?\d{4})\s+(.*)$/) || [0, THEME.copyright];   // 'Copyright (c) 2026' / 'Martin Cook'
+  T(cr[1], cx, PY + 84, K.blk, {align: 'c'});
+  if (cr[2]) T(cr[2], cx, PY + 95, K.blk, {align: 'c'});
+  BTN(PX + PW - 50, PY + PH - 16, 46, 12, 'DONE', closeScreen);
+};
+
 // ---- options: music and sound-effect volume ------------------------------
 // One preview blip a moment after the slider stops moving (a blip per step while dragging sounded like noise).
 let SFX_PREVIEW = null;
@@ -450,7 +465,8 @@ function menuDefs() {
     {id: 'game', title: 'Game', hide: !started, fn: () => { if (S.scr !== 'game') openScreen('game'); }},
     {id: 'opt', title: 'Options', fn: () => { if (S.scr !== 'options') openScreen('options'); }},
     {id: 'stats', title: 'Stats', hide: !inGame, fn: () => { if (S.scr !== 'stats') openScreen('stats'); }},
-    {id: 'goals', title: 'Goals', hide: !inGame, fn: () => { if (S.scr !== 'winning') openScreen('winning'); }}
+    {id: 'goals', title: 'Goals', hide: !inGame, fn: () => { if (S.scr !== 'winning') openScreen('winning'); }},
+    {id: 'about', title: 'About', fn: () => { if (S.scr !== 'about') openScreen('about'); }}
   ].filter(m => !m.hide);   // Game, Statistics and Goals only appear once a game is under way
   let x = 4;
   defs.forEach(m => { m.x = x; x += TW_(m.title) + 14; });

@@ -47,6 +47,7 @@ function drawBld(id) {
   const baseY = ry + rh - 8;
   const topY = sy + sh + 3 + (S.kind === 'silo' ? 6 : 0);          // the bank's dome needs room under its sign
   let bw = Math.min(rw - 12, 52), bh = baseY - topY - 4;
+  bw -= bw & 1;                                                       // even width: the door and windows share an exact centre line
   if (S.kind === 'silo') { bw = 28; }
   const bx = rx + Math.floor((rw - bw) / 2);
   const by = baseY - bh;
@@ -70,18 +71,25 @@ function drawBld(id) {
     // columns
     for (let i = 0; i < 4; i++) R(bx + 4 + i * 6, by + 6, 2, bh - 8, K.g2);
   }
-  // windows
+  // windows: laid out symmetrically either side of the door (which sits on the centre line), never over it
+  const cxi = bx + Math.floor(bw / 2);
   if (S.kind !== 'silo') {
-    const cols = Math.max(2, Math.floor((bw - 6) / 11));
+    const off = id === 'monolith' ? 8 : 6, pitch = 11;   // Titan's arch frame needs a little more room                                      // first window 2px clear of the door, then every 11px
+    const m = Math.max(1, Math.floor((Math.floor(bw / 2) - off - 3 + (pitch - 6)) / pitch));
     const rows = bh > 36 ? 3 : (bh > 20 ? 2 : 1);
-    for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
-      const wx = bx + 4 + i * Math.floor((bw - 8) / cols) + 1, wy = by + 4 + j * 11;
-      if (wy + 6 > baseY - 9 && j > 0) continue;
+    const top = S.kind === 'shop' ? Math.max(4, bh - 14) : 4;      // shopfront windows sit under the awning stripes
+    const xs = [];
+    for (let k = m - 1; k >= 0; k--) xs.push(cxi - off - 6 - k * pitch);   // left side, outermost first
+    for (let k = 0; k < m; k++) xs.push(cxi + off + k * pitch);             // right side
+    for (let j = 0; j < rows; j++) xs.forEach((wx, i) => {
+      const wy = by + top + j * 11;
+      if (wy + 6 > baseY - 9 && j > 0) return;
+      if (id === 'socket' && wy < by + 22 && wx + 6 > cxi - 10 && wx < cxi + 10) return;   // the lightning badge
       R(wx, wy, 6, 6, K.blk); R(wx + 1, wy + 1, 4, 4, id === 'lowcost' && ((i + j) & 1) ? K.g3 : K.cyan);
-    }
+    });
   }
   // door
-  const dw = 8, dx = bx + Math.floor(bw / 2) - 4;
+  const dw = 8, dx = cxi - 4;
   R(dx, baseY - 11, dw, 11, K.blk); R(dx + 1, baseY - 10, dw - 2, 10, S.kind === 'shop' ? K.dbrn : K.brn);
   if (S.kind === 'shop') { // awning stripes
     for (let i = 0; i < bw; i += 4) R(bx + i, Math.max(by + 1, by + bh - 18), 4, 3, (i / 4 & 1) ? K.wht : S.roof);   // short buildings: keep the awning under the sign
@@ -93,7 +101,10 @@ function drawBld(id) {
     const B = ['..###', '.###.', '###..', '.####', '..##.', '.##..', '##...'];
     B.forEach((row, j) => { for (let i = 0; i < 5; i++) if (row[i] === '#') R(gx + 4 + i * 2, gy + 2 + j * 2, 2, 2, K.yel); });
   }
-  if (id === 'monolith') { R(bx + bw / 2 - 5, by + 4, 3, 8, K.yel); R(bx + bw / 2 + 2, by + 4, 3, 8, K.yel); R(bx + bw / 2 - 5, by + 4, 10, 2, K.yel); }
+  if (id === 'monolith') {   // golden-arch frame around the door (the door itself stays fully visible)
+    R(cxi - 5, by + 4, 10, 1, K.yel); R(cxi - 6, by + 5, 12, 1, K.yel);                     // rounded top
+    R(cxi - 6, by + 5, 2, baseY - by - 5, K.yel); R(cxi + 4, by + 5, 2, baseY - by - 5, K.yel);   // posts, 2px each side of the door
+  }
   if (id === 'bank') {   // a low dome on the roof, a big $ on the front
     const cx = bx + Math.floor(bw / 2);
     R(cx - 6, by - 7, 12, 3, K.blk); R(cx - 5, by - 6, 10, 2, K.g1); R(cx - 4, by - 9, 8, 3, K.blk); R(cx - 3, by - 8, 6, 2, K.g1); R(cx - 1, by - 10, 2, 2, K.g3);

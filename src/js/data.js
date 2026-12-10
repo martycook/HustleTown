@@ -7,7 +7,9 @@ const THEME = {
   title: 'THE FAST LANE',
   rival: 'Smith',          // the AI opponent
   thief: 'Slippery Pete',  // the town pickpocket
-  paper: 'Daily News'
+  paper: 'Daily News',
+  version: '1.0.0',
+  copyright: 'Copyright (c) 2026 Martin Cook'   // keep in step with LICENSE
 };
 
 const CFG = {
