@@ -400,7 +400,7 @@ function weekendWear(p, pages) {
   });
 }
 // Appliances the burglar leaves alone (like the computer).
-const BURGLAR_PROOF = ['computer', 'fridge', 'freezer', 'stove', 'encyc', 'dict', 'atlas'];
+const BURGLAR_PROOF = ['fridge', 'freezer', 'stove', 'encyc', 'dict', 'atlas'];
 function weekendCrime(p, pages) {
   const risk = p.home === 'security' ? CFG.thiefSecure : CFG.thiefLowCost;
   if (p.cash >= CFG.thiefMinCash && Math.random() < risk) {
