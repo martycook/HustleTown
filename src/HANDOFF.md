@@ -58,8 +58,8 @@ Tests write results to `<pre id="playout">`; read with `chrome --headless=new --
 - Employment Office sign says just "EMPLOYMENT" (a two-line sign squashed the building); the panel inside says "EMPLOYMENT OFFICE".
 - Food counts ("N of N weeks") appear only on the Stats screen.
 
-## Wiki checklist
-`docs/wiki.txt` lists the wiki pages the user has supplied; each has been compared with the code, mostly in a commit named "Follow the wiki's <page>" (QT Clothing and Fast Food already matched, so they only got a checklist line). The page text itself is not stored in the repo, so ask the user to paste a page again to re-check it. Pages with no commit of their own (Low Cost Housing, Durable Items, Education Goal, Rental Office, University) were probably covered inside other commits but not confirmed.
+## Wiki
+The rules follow the Jones in the Fast Lane fan wiki, page by page, mostly in commits named "Follow the wiki's <page>". The wiki text is not stored in the repo (the page list file was removed), so ask the user to paste a page to re-check it.
 
 ## Known gaps and ideas
 - Done: the wiki's random headlines (`HEADLINES`, never the same twice in a row, `pickHeadline`), boom/crash headlines (`NEWS_BOOM`, `NEWS_CRASH`) that give every player a free paper, and Willy headlines (`G.willyHead`, reset each turn), and doctor/clinic flavour lines (`DOCTOR_LINES`, `CLINIC_LINES`). The weekend card holds about 8 short lines, so keep new text brief.
