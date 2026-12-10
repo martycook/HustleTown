@@ -68,6 +68,7 @@ const CFG = {
   loanHapLoss: 1,        // happiness lost whenever a loan payment is missed
   loanApprovedHap: 5,    // happiness for an approved loan
   willyChance: 1 / 31,   // chance of being mugged as you leave the bank...
+  eventsFromWeek: 8,     // market crashes and economic booms can only happen from this week on (wiki: CD-ROM version)
   willyFromWeek: 4,      // ...from this week on, and only if you carry cash
   willyHapLoss: 3,
   willyMarketChance: 1 / 51, // ...and as you leave Black's Market

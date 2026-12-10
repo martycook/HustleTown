@@ -108,7 +108,7 @@ function updateEconomy() {
     const d = rnd(-0.1, 0.14);
     G.eco = clamp(G.eco * (1 + d), 0.8, 1.45);
     G.trend = d;
-    if (d > 0.05) G.boomWeek = G.week;   // an economic boom
+    if (d > 0.05 && G.week >= CFG.eventsFromWeek) G.boomWeek = G.week;   // an economic boom
   }
   refreshPrices();
   // Stocks trend toward the economic index but fluctuate around it: a market trend follows the economy, each stock follows the market.
@@ -654,7 +654,7 @@ function bankMugging(p, place) {
 // A market crash (rarer when the economy is strong) wipes out savings and slashes stock prices. Run once a week.
 function marketCrash() {
   const chance = CFG.crashBase + Math.max(0, 1 - G.eco) * 10 * CFG.crashWeak;
-  if (Math.random() >= chance) return false;
+  if (G.week < CFG.eventsFromWeek || Math.random() >= chance) return false;
   G.crashWeek = G.week;
   const sev = rnd(0.2, 1), lvl = sev < 0.4 ? 0 : sev < 0.7 ? 1 : 2;   // minor, moderate, major
   G.crashLvl = lvl;
