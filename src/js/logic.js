@@ -246,36 +246,47 @@ function tooUnreliable(p) {
   const job = curJob(p);
   return !!job && p.dep < jobReq(job.emp, job.idx).dep - CFG.depSlack - p.degrees.length;
 }
+// Wiki (Employment Office): asking for a raise takes 4 hours and needs only dependability above the job's requirement, which rises 5 with every raise (reset on a new job).
 function askRaise(p) {
   const job = curJob(p);
   if (!job) return {ok: false, msg: 'You have no job.'};
-  if (p.raiseTried) return {ok: false, msg: 'Your boss says to come back next week.'};
+  if (p.time < 1) return {ok: false, msg: 'The Employment Office is closing. No time left.'};
+  p.time = Math.max(0, p.time - CFG.employTime);
   const now = jobWage(job.emp, job.idx);
-  if (now <= job.wage) return {ok: false, msg: 'No raise: the economy has not improved since you were hired.'};
-  p.raiseTried = true;
-  if (Math.random() >= CFG.raiseChance) return {ok: false, msg: 'Your boss turned down your request for a raise.'};
-  p.job.wage = now; p.hap += 3;
+  if (now <= job.wage) return {ok: false, msg: 'No raise: the listed wage is no higher than what you earn.'};
+  if (p.dep <= jobReq(job.emp, job.idx).dep + 5 * (p.job.raises || 0)) return {ok: false, msg: 'Your boss says you are not dependable enough for a raise.'};
+  p.job.wage = now; p.job.raises = (p.job.raises || 0) + 1; p.hap += 3;
   return {ok: true, msg: 'You got a raise! You now earn $' + now + '/hr. (+3 happiness)'};
 }
 // Every refusal (except "you already have it") costs a little happiness; getting hired earns some.
 function applyJob(p, emp, idx) {
   const r = tryJob(p, emp, idx);
-  if (!r.ok && !/already/.test(r.msg)) loseHap(p, 1);
+  if (!r.ok && !/already|closing/.test(r.msg)) loseHap(p, 1);
   return r;
 }
+// The wiki: the application takes 4 hours; a hire needs the stats and then a luck roll of 30 + (10 + dep + exp + 8 x degrees) / 3 out of 100.
+// A refusal on luck alone ("No openings") closes that job for the turn. In the first 4 weeks a dependability shortfall also reads "No openings".
+// Only the Cook's job at the burger joint is always approved.
 function tryJob(p, emp, idx) {
   const j = EMP[emp].jobs[idx], req = jobReq(emp, idx);
   const cur = curJob(p);
   if (cur && cur.emp === emp && p.job.idx === idx) return {ok: false, msg: 'You already have that job.'};
-  // Clothes are checked when you go to work, not when you apply.
+  if (p.time < 1) return {ok: false, msg: 'The Employment Office is closing. No time left.'};
   const key = emp + idx;
-  if (p.refused[key]) return {ok: false, msg: 'No openings for that job right now.'};
-  if (!hasDegrees(p, req.degs)) return {ok: false, msg: 'Not enough education'};
-  if (p.exp < req.exp) return {ok: false, msg: 'Not enough experience'};
-  if (p.dep < req.dep) return {ok: false, msg: 'Not enough dependability'};
-  if (idx > 0 && Math.random() < CFG.noOpenings) { p.refused[key] = true; return {ok: false, msg: 'No openings for that job right now. Try again next turn.'}; }
+  if (p.refused[key]) { p.time = Math.max(0, p.time - CFG.employTime); return {ok: false, msg: 'No openings.'}; }
+  p.time = Math.max(0, p.time - CFG.employTime);
+  const free = emp === 'monolith' && idx === 0;
+  if (!free) {
+    const lack = [];
+    if (!hasDegrees(p, req.degs)) lack.push('education');
+    if (p.exp < req.exp) lack.push('experience');
+    if (p.dep < req.dep) { if (G.week > 4) lack.push('dependability'); else if (!lack.length) return {ok: false, msg: 'No openings.'}; }
+    if (lack.length) return {ok: false, msg: 'Not enough ' + lack.join(' and ')};
+    const luck = 30 + (10 + p.dep + p.exp + 8 * p.degrees.length) / 3;
+    if (ri(1, 100) > luck) { p.refused[key] = true; return {ok: false, msg: 'No openings.'}; }
+  }
   const wage = jobWage(emp, idx);
-  p.job = {emp, idx, wage};
+  p.job = {emp, idx, wage, raises: 0};
   p.hap += 3;
   return {ok: true, msg: 'Congratulations! You are hired as ' + j[0] + ' for $' + wage + '/hr. (+3 happiness)'};
 }
@@ -520,7 +531,7 @@ function processWeekend(p) {
 
 function beginTurn(p) {
   p.time = Math.max(10, CFG.timePerWeek - (p.hungry ? CFG.hungerPenalty : 0) - (p.sick || 0) - (p.timeLoss || 0));
-  p.sick = 0; p.timeLoss = 0; p.weekShifts = 0; p.refused = {}; p.raiseTried = false; p.dep = p.dep || 0;
+  p.sick = 0; p.timeLoss = 0; p.weekShifts = 0; p.refused = {}; p.dep = p.dep || 0;
   p.loc = p.home;
   if (!p.items.hottub) p.relax = Math.max(CFG.relaxMin, (p.relax == null ? CFG.relaxStart : p.relax) - CFG.relaxDecay);   // a hot tub stops the decay
   if (G.crashWeek !== G.week || !p.bank) return 0;

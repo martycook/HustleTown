@@ -52,8 +52,7 @@ const CFG = {
   depDecay: 1,           // dependability lost each week
   depSlack: 5,           // you are fired when dependability falls this far below the job's requirement (plus 1 per degree)
   expRoom: 45,           // a job lets you build experience and dependability up to its requirement plus this much
-  noOpenings: 0.12,      // chance an application for a non-entry job is refused until the end of the turn
-  raiseChance: 0.8,      // chance a raise request succeeds when the economy has improved
+  employTime: 4,         // applying for a job or asking for a raise takes this many hours (wiki)
   crashWageCut: [0.1, 0.25], // survivors of a crash lose this share of their wage
   securityRent: 475,     // base rent of Le Security Apartments (low-cost is cheaper, but the economy can swap that)
   thiefSecure: 0,        // pickpocket chance per weekend: the Security Apartments are never robbed
