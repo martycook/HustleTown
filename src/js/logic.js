@@ -333,23 +333,26 @@ function finishDegree(p, k) { p.hap += CFG.gradHap; p.degrees.push(k); delete p.
 const loseHap = (p, n) => { p.hap = Math.max(0, p.hap - n); };
 const addPage = (pages, title, text, sound) => pages.push({title, text, sound});
 
-// Wiki: owning any Baseball, Theatre or Concert ticket makes the next weekend that kind of outing (costing $15-$55);
-// every ticket of that kind is used up and the other kinds are kept for a later weekend.
-const TIX_OUTING = {baseball: ['Take Me Out to the Ball Game', 'You used your baseball tickets and watched the home team lose in extra innings.'],
-  theatre: ['Curtain Call', 'You used your theatre tickets and sat through a three-act drama about a lighthouse.'],
-  concert: ['Rock On!', 'You used your concert tickets and your ears rang until Tuesday.']};
+// Wiki: tickets force a weekend (baseball, then theatre, then concert; only that kind is used up). With none, each durable owned has a
+// 20% chance of its own cheap weekend unless the previous player's weekend was that one. Otherwise one of 42 random weekends, never the
+// same one twice running. Cheap $5-20, medium $15-55, expensive $50-100 (medium before week 8). Cash is never taken below $0.
 function weekendFlavour(p, pages) {
-  const have = Object.keys(p.tix || {}).filter(k => p.tix[k] > 0);
-  if (have.length) {
-    const k = pick(have), cost = Math.min(ri(15, 55), p.cash);
-    delete p.tix[k]; p.cash -= cost; p.hap += 3;
-    addPage(pages, TIX_OUTING[k][0], TIX_OUTING[k][1] + '\n\nYou spent $' + cost + ' on snacks and parking. (+3 happiness)', 'week');
-    return;
+  let title = 'Oh What a Weekend!', text, tier = 'c', last = G.lastWeekend;
+  const kind = ['baseball', 'theatre', 'concert'].find(k => p.tix && p.tix[k] > 0);
+  if (kind) {
+    delete p.tix[kind]; title = TIX_OUTING[kind][0]; text = TIX_OUTING[kind][1]; tier = 'm'; G.lastWeekend = null;
+  } else {
+    const dk = Object.keys(ITEMS).find(k => p.items[k] && last !== 'd:' + k && Math.random() < 0.2);
+    if (dk) { text = WEEKEND_DURABLE[dk]; G.lastWeekend = 'd:' + dk; }
+    else {
+      let i; do { i = Math.floor(Math.random() * WEEKENDS.length); } while (last === 'r:' + i);
+      const ev = WEEKENDS[i]; text = ev.t; tier = ev.p === 'x' && G.week < 8 ? 'm' : ev.p; G.lastWeekend = 'r:' + i;
+      if (i === 41) { const h = ri(2, 4); p.hap += h; text += ' (+' + h + ' happiness)'; }
+    }
   }
-  const ev = pick(WEEKENDS);
-  const cost = Math.min(ri(ev.c[0], ev.c[1]), p.cash);
-  p.cash -= cost; p.hap += ev.h;
-  addPage(pages, 'Oh What a Weekend!', ev.t + (cost ? '\n\nYou spent $' + cost + '.' : ''), 'week');
+  const cost = Math.min(ri(WEEKEND_PRICE[tier][0], WEEKEND_PRICE[tier][1]), Math.max(0, p.cash));
+  p.cash -= cost;
+  addPage(pages, title, text + (cost ? '\n\nYou spent $' + cost + '.' : ''), 'week');
 }
 // A loan payment is due in the last week of each month (see loanPayment). Missing it by the end of that turn is a default,
 // and the player stays in default until they have made one payment for every month missed. The warning comes at the start of the turn (loanNotice).

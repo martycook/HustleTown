@@ -207,24 +207,74 @@ const CHARS = [
   {hair:'#d06030', shirt:'#f8d8a8', pants:'#f4d880', skin:'#f4bc94', long:true,   tok:'#f8dc50'}
 ];
 
-// Weekend flavour text. {c:[min,max]} is the cost, h the happiness change.
+// Weekend flavour text, from the wiki. Price tiers: 'c' cheap $5-20, 'm' medium $15-55, 'x' expensive $50-100
+// (expensive ones are only medium before week 8). Durable weekends are always cheap; ticket weekends medium.
+const WEEKEND_PRICE = {c:[5,20], m:[15,55], x:[50,100]};
 const WEEKENDS = [
-  {t:'You closed your curtains, locked your doors, turned off the lights, and ate presweetened breakfast cereal with little marshmallows!', c:[8,14], h:0},
-  {t:'You went panning for gold this weekend, but all you got was wet.', c:[10,18], h:0},
-  {t:'You spent the weekend fishing. A seagull stole your sandwich.', c:[8,16], h:1},
-  {t:'You watched your neighbor wash his car. Twice.', c:[0,6], h:0},
-  {t:'You went to a garage sale and bought a lamp shaped like a flamingo.', c:[14,30], h:1},
-  {t:'You had a picnic in the park. The ants had a better time than you.', c:[10,20], h:1},
-  {t:'You tried to learn the accordion. The neighbors are not amused.', c:[12,24], h:0},
-  {t:'You went bowling and rolled a personal best of 47.', c:[10,18], h:2},
-  {t:'You took a long drive and got lost. Gas was not cheap.', c:[14,28], h:0},
-  {t:'You cleaned the apartment top to bottom and found a lost sock.', c:[0,5], h:1},
-  {t:'You went to the county fair and won a stuffed ostrich.', c:[16,30], h:2},
-  {t:'You spent the weekend napping. It was glorious.', c:[0,4], h:2},
-  {t:'You joined a friend at a barbecue. You brought the ice.', c:[8,16], h:2},
-  {t:'You stayed home and watched the paint dry. It dried.', c:[0,4], h:-1},
-  {t:'You went to the movies but fell asleep during the previews.', c:[12,20], h:0}
+  {t:'You watched them change the mannequins at QT Clothing this weekend.', p:'c'},
+  {t:'You washed and waxed your marble this weekend right before it rained.', p:'c'},
+  {t:'You stayed home and did absolutely nothing this weekend.', p:'c'},
+  {t:'You spent the weekend hiking around Yosemite.', p:'c'},
+  {t:'You listened to the Talking Bear 256 times this weekend.', p:'c'},
+  {t:'You read the \'Wall Street Journal\' this weekend.', p:'c'},
+  {t:'You thought about what you would do on your next turn.', p:'c'},
+  {t:'You spent the weekend in a hotel because they had to fumigate your apartment.', p:'c'},
+  {t:'You played in a ping pong tournament this weekend.', p:'c'},
+  {t:'You pitched horseshoes in your apartment all weekend. The people downstairs love you.', p:'c'},
+  {t:'You sat around and played solitaire all weekend.', p:'c'},
+  {t:'You went panning for gold this weekend, but all you got was wet.', p:'c'},
+  {t:'You spent the weekend in the laundromat washing your clothes. Now that was exciting.', p:'c'},
+  {t:'You took a friend out to a cheap restaurant this weekend.', p:'c'},
+  {t:'You went out and caught your own froglegs this weekend.', p:'c'},
+  {t:'You crawled around on your knees chasing snails this weekend.', p:'c'},
+  {t:'You spent your weekend thinking about work. Eccch.', p:'c'},
+  {t:'You spent your weekend trying to remove the mildew between the shower tiles.', p:'c'},
+  {t:'You spent the weekend listening to the newlyweds in the next apartment set up a new waterbed.', p:'c'},
+  {t:'This weekend, you won first prize in a beauty contest and collected $10. Whoops, wrong game.', p:'c'},
+  {t:'This weekend, you closed your curtains, locked your doors, turned off the lights, and ate presweetened morning breakfast cereal, with little marshmallows!', p:'c'},
+  {t:'You played stickball this weekend with the neighborhood kids and ended up wrenching your back and spraining your ankle.', p:'c'},
+  {t:'You read a romance novel, NURSE\'S TURN TO CRY, in one sitting.', p:'c'},
+  {t:'You took a long hot bath this weekend and emerged looking like a California Raisin.', p:'c'},
+  {t:'You watched a torrid romance movie, LIBRARIAN\'S DILEMMA, this weekend.', p:'c'},
+  {t:'One of your fillings came loose this weekend. It\'s a good thing you\'re handy with a soldering iron.', p:'c'},
+  {t:'You spent the weekend examining yourself under the fluorescent lights in the bathroom. Eccch!', p:'c'},
+  {t:'You spent the weekend wondering if black holes were lit with black lights.', p:'c'},
+  {t:'This weekend, you hung out at the mall, filled up on junk food, and made your mother ashamed of you.', p:'m'},
+  {t:'You went bowling with friends this weekend.', p:'m'},
+  {t:'You played two rounds of golf this weekend.', p:'m'},
+  {t:'This weekend, you had to bail your nephew out of jail.', p:'m'},
+  {t:'You had your marble repainted this weekend.', p:'m'},
+  {t:'You played in a volleyball tournament this weekend.', p:'m'},
+  {t:'You took a friend out to an expensive restaurant this weekend.', p:'m'},
+  {t:'You went to San Diego to play in the Over The Line Tournament.', p:'x'},
+  {t:'You went to Las Vegas in a $20,000 car and came back in a $200,000 Greyhound bus.', p:'x'},
+  {t:'You tried to drive to Hawaii to watch a surfing contest.', p:'x'},
+  {t:'You went scuba diving in La Jolla.', p:'x'},
+  {t:'You went deep sea fishing this weekend.', p:'x'},
+  {t:'You volunteered to take the local scouts to Disneyland.', p:'x'},
+  {t:'You drove the senior citizens\' bus this weekend and they drove you - crazy.', p:'x'}
 ];
+// Weekend triggered by owning a durable (20% each, never twice running).
+const WEEKEND_DURABLE = {
+  fridge: 'You spent the whole weekend watching some of the food in your refrigerator grow mold and spores. It sure was fun.',
+  freezer: 'You spent the whole weekend watching the water in your refrigerator freeze.',
+  stove: 'You spent the whole weekend baking oatmeal cookies.',
+  ctv: 'You spent the entire weekend watching Star Trek reruns.',
+  vcr: 'You rented some movies and ate artificially flavored buttered popcorn.',
+  stereo: 'You spent the weekend playing your stereo and patching the plaster your speakers cracked.',
+  micro: 'You spent the weekend cleaning your microwave after you tried to dry your pet rat in it. You also need a new pet rat.',
+  hottub: 'You and some friends had a hot tub party this weekend.',
+  computer: 'You played games on your computer all weekend.',
+  bwtv: 'You watched CELEBRITY INCOME TAX EVASION on TV this weekend.',
+  encyc: 'You read all about the mating habits of the North American computer programmer in your encyclopedia.',
+  dict: 'You read your dictionary all weekend. Boy, was that fun.',
+  atlas: 'You read your atlas and committed the population of 43 countries to memory. OH WOW!!!'
+};
+const TIX_OUTING = {
+  baseball: ['Take Me Out to the Ball Game', 'You went to the baseball game this weekend and ate hotdogs till you puked.'],
+  theatre: ['Curtain Call', 'You went to the theatre this weekend and saw the one MAN version of Cats.'],
+  concert: ['Rock On!', 'You had front row seats at a rock concert. The doctor said that the hearing loss shouldn\'t be permanent.']
+};
 
 // Random weekend events. cash is [min,max] before the economy scale (+ gain, - cost); h is happiness; lose is time next week.
 const EVENTS = [

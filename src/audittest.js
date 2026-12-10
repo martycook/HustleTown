@@ -35,7 +35,7 @@
     // jobs held at each employer
     EMP_ORDER.forEach(e=>EMP[e].jobs.forEach((j,i)=>{ p.job={emp:e,idx:i}; p.loc=e==='rent'?'rent':e; S={scr:'loc',id:e,sub:null}; run('job '+e+' '+j[0]); }));
     // dialogs
-    WEEKENDS.forEach((w,i)=>{ D={kind:'card',title:'Oh What a Weekend!',text:p.name+'\n\n'+w.t+' Cost $'+w.c[1],buttons:[{label:'DONE'}]}; run('weekend'+i); });
+    WEEKENDS.forEach((w,i)=>{ D={kind:'card',title:'Oh What a Weekend!',text:p.name+'\n\n'+w.t+' Cost $'+WEEKEND_PRICE[w.p][1],buttons:[{label:'DONE'}]}; run('weekend'+i); });
     EVENTS.forEach((e,i)=>{ D={kind:'card',title:e.title,text:e.t+'\n\nIt cost you $123456.\n\nYou lose '+(e.lose||0)+' time units next week.',buttons:[{label:'DONE'}]}; run('event'+i); });
     DOCTOR_LINES.concat(CLINIC_LINES).forEach((l,i)=>{ D={kind:'card',title:'Food Poisoning!',text:'Spoiled food made you sick. '+l+'\n\nBill: $90 (all you had). You lose 16 time units next week.\nA fridge keeps food fresh.',buttons:[{label:'DONE'}]}; run('doctor'+i); });
     D=null; S={scr:'about',prev:{scr:'board'}}; run('about');
