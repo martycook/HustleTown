@@ -24,7 +24,7 @@ Plain HTML5 canvas + vanilla JS. No build step, no dependencies, no image/audio 
 
 ## Dev helpers
 - `index.html#debug=socket` (or `bank`, `hitech`, `goals`, `status`, `weekend`, `win`, ...) jumps to a screen.
-- `index.html#selftest` simulates 30 games with a bot; `#uitest` drives the real UI with synthetic clicks.
+- `index.html#selftest` simulates 30 games with a bot.
 - `index.html#audittest` draws every screen, building, sub-screen, walking caption and weekend/news card and lists any text that lands outside the centre panel (it prints NO OVERFLOWS when clean). Run it after adding text.
 - `index.html#playtest` plays 8 complete games (1-4 players, rival on/off, goals from 40 to 400) through the real setup screens, turn flow, weekend cards, winner/results and menus, checking for errors and bad numbers. `?n=3` limits it to the first 3 games, `?trace=1` logs game 1 week by week.
 - `index.html#strongtest` has a planning bot reach 50/50/50/50 goals alone, to see how fast a competent human can finish (about week 23-35); use it to keep Smith beatable. `#selftest` ends by printing his finish weeks per difficulty.

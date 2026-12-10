@@ -56,7 +56,7 @@ Append a hash to the URL, e.g. `src/index.html#playtest`.
 - `#playtest` plays 8 complete games through the real UI flow; it must print `ALL GAMES COMPLETED, NO PROBLEMS`.
 - `#audittest` draws every screen and lists text that escapes its panel; it must print `NO OVERFLOWS`. Run it after adding text.
 - `#strongtest` has a planning bot reach the goals alone, to gauge how fast a good human can win (about week 23-35).
-- `#sicktest`, `#menutest`, `#setuptest`, `#demotest` cover smaller areas. `uitest.js` is stale.
+- `#sicktest`, `#menutest`, `#setuptest`, `#demotest` cover smaller areas.
 
 Screenshots in `docs/screenshots` were captured with headless Chrome:
 `chrome --headless=new --window-size=960,750 --virtual-time-budget=3000 --screenshot=out.png "src/index.html#debug=board"`

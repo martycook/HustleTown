@@ -39,7 +39,6 @@ Open `index.html#<name>`:
 `selftest` (Smith finish weeks per difficulty), `playtest` (8 full bot games, must print "ALL GAMES COMPLETED, NO PROBLEMS"), `audittest` (text overflow check, "NO OVERFLOWS"), `sicktest` (sickness rates), `strongtest?runs=N&g=goal` (planning-bot benchmark for how fast a good human wins), `menutest`, `setuptest`, `demotest`.
 `#debug=<place|goals|stats|winning|game|options|menu|board|sick|weekend|dialog|win|charsel|howmany|challenge|difficulty|help>` jumps to a screen with sample state.
 Tests write results to `<pre id="playout">`; read with `chrome --headless=new --dump-dom ... --virtual-time-budget=...`. Screenshots: `--screenshot=...` with `--window-size=960,750`.
-`uitest.js` is stale (not repaired).
 
 ## Balance reference
 - A strong planning bot reaches 50/50/50/50 around week 29 median (best 23-24, most 23-35).
@@ -57,5 +56,5 @@ Tests write results to `<pre id="playout">`; read with `chrome --headless=new --
 - Done: 20 random weekly headlines (`HEADLINES`, never the same twice in a row, `pickHeadline`), a final "Weekend Recap" card (`weekendRecap`, cash/net worth/happiness/interest/sick/rent; `#debug=recap`), and doctor/clinic flavour lines (`DOCTOR_LINES`, `CLINIC_LINES`). The weekend card holds about 8 short lines, so keep new text brief.
 - Bank, broker and pawn rules now live in `logic.js` (`bankDeposit`, `applyLoan`, `buyShare`, `pawnItem`, `redeemItem`, `buyPawned`, ...), with their numbers in `CFG`; `places.js` only displays the results.
 - `strongtest` bot sometimes never finishes (stuck at 3 degrees, e=46 vs goal 50, with `preeng`/`bus` available, cash plentiful). Likely a bot logic flaw (it didn't study at week 100); not confirmed as a game dead end.
-- `uitest.js` stale. No module system (plain globals) by choice.
+- No module system (plain globals) by choice.
 - `shots/logic.pdf` in the scratchpad was never read.

@@ -33,7 +33,7 @@
     else { S = {scr: 'loc', id: what, sub: null}; p.loc = what; }
   }
   // #name loads the test script of that name (selftest.js, playtest.js, ...)
-  const TESTS = ['selftest', 'uitest', 'walktest', 'toasttest', 'menutest', 'setuptest', 'audittest', 'playtest', 'strongtest', 'sicktest', 'hitest'];
+  const TESTS = ['selftest', 'walktest', 'toasttest', 'menutest', 'setuptest', 'audittest', 'playtest', 'strongtest', 'sicktest', 'hitest'];
   if (TESTS.includes(h)) { const sc = document.createElement('script'); sc.src = h + '.js'; document.body.appendChild(sc); }
   if (h === 'demotest') { startDemo(); setInterval(() => { demoTick(); render(); }, 16); }
   requestAnimationFrame(frame);
