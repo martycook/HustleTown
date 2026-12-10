@@ -43,7 +43,7 @@ function demoPlan(p) {
     if (walkCost(p.loc, id) > p.time) { DEMO.q.length = 0; return; }
     walkTo(id, () => { S = {scr: 'loc', id, sub: null}; Snd.click(); });
   }, 40);
-  if (p.food < 1) { go('market'); W(() => afterAction(buyFood(p, 1, price('food0', 58))), 50); }
+  if (p.food < 1) { go('market'); W(() => afterAction(buyFood(p, 1, price('food0', 55))), 50); }
   if (!p.job) {
     go('employ');
     W(() => { S = {scr: 'loc', id: 'employ', sub: 'factory'}; }, 50);

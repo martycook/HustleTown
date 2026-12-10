@@ -19,7 +19,7 @@ Open `src/index.html` in a browser (Chrome, Edge or Firefox). That's it.
 
 | The board | A shop |
 |---|---|
-| ![Game board](docs/screenshots/board.png) | ![Brown's Market](docs/screenshots/market.png) |
+| ![Game board](docs/screenshots/board.png) | ![Black's Market](docs/screenshots/market.png) |
 
 | Choosing a character | Setting goals |
 |---|---|

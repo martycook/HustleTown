@@ -15,7 +15,7 @@ function newPlayer(id, ch) {
     cash: CFG.startCash, bank: 0, loan: 0, loanDue: 0, defaults: 0, shares: [0, 0, 0],
     goal: {w: 50, h: 50, e: 50, c: 50},
     hap: 0, items: {}, pawned: [], clothHap: {casual: 1},
-    food: 0, ateOut: false, foodHap: false, drinkHap: false, hungry: false, sick: 0,
+    food: 0, ateOut: false, foodHap: false, drinkHap: false, freshHap: false, lotHap: false, tickets: 0, hungry: false, sick: 0,
     clothes: {casual: 8, dress: 0, business: 0},
     degrees: [], credits: 0, courses: {}, progress: {}, extraEdu: 0,
     job: null, exp: 0, dep: 0, refused: {},
@@ -74,7 +74,7 @@ function bestClothes(p) {
   CLOTH.forEach((c, i) => { if (p.clothes[c.k] > 0) b = i; });
   return b;
 }
-function foodCap(p) { return p.items.fridge ? (p.items.freezer ? 4 : 2) : 1; }   // a freezer only helps alongside a refrigerator
+function foodCap(p) { return p.items.fridge ? (p.items.freezer ? 12 : 6) : 1; }   // a freezer only helps alongside a refrigerator
 function comfort(p) { let c = 0; Object.keys(p.items).forEach(k => c += ITEMS[k].hap[p.items[k].q]); return c; }
 
 // ---- prices ---------------------------------------------------------------
@@ -203,7 +203,9 @@ function buyClothes(p, c) {
 function buyFood(p, weeks, cost) {
   if (!pay(p, cost)) return {ok: false, msg: "You can't afford that."};
   p.food += weeks;
-  return {ok: true, msg: 'You now have ' + p.food + ' week(s) of food.' + (p.food > foodCap(p) ? ' Some will spoil!' : '')};
+  let bonus = 0;
+  if (!p.freshHap) { p.freshHap = true; bonus = weeks; p.hap += bonus; }   // +1 happiness per week bought, first purchase a turn
+  return {ok: true, msg: 'You now have ' + p.food + ' week(s) of food.' + (p.food > foodCap(p) ? ' Some will spoil!' : '') + (bonus ? ' (+' + bonus + ' happiness)' : '')};
 }
 function spendTime(p, t) {
   if (p.time < t) return false;
@@ -340,7 +342,7 @@ function weekendFood(p, pages) {
     p.hungry = true; loseHap(p, CFG.sickHapLoss);
     addPage(pages, 'Hungry!', 'You had nothing to eat this week. You will be weak next week and lose some time.', 'sad');
   }
-  p.ateOut = false; p.foodHap = false; p.drinkHap = false;
+  p.ateOut = false; p.foodHap = false; p.drinkHap = false; p.freshHap = false; p.lotHap = false;
   return spoiled;
 }
 function weekendSickness(p, pages, spoiled) {
@@ -433,9 +435,22 @@ function weekendRent(p, pages) {
     addPage(pages, 'Reminder', 'Your rent is due next week, when the Rent Office opens to everyone.', 'click');
   }
 }
+// Lottery tickets bought last turn are drawn as the next turn starts: one draw per pack.
+function weekendLottery(p, pages) {
+  if (!p.tickets) return;
+  let win = 0;
+  for (let i = 0; i < p.tickets; i++) {
+    const x = Math.random();
+    if (x < 0.005) win += 1000; else if (x < 0.035) win += 100; else if (x < 0.135) win += 15;
+  }
+  const n = p.tickets; p.tickets = 0;
+  p.cash += win;
+  addPage(pages, 'Lottery', win ? 'Your ' + n + (n > 1 ? ' packs of tickets' : ' pack of tickets') + ' won $' + win + '!' : 'None of your lottery tickets won this time.', win ? 'win' : 'no');
+}
 function processWeekend(p) {
   const pages = [];
   p.loc = p.home;
+  weekendLottery(p, pages);
   weekendFlavour(p, pages);
   weekendLoan(p, pages);
   weekendSickness(p, pages, weekendFood(p, pages));

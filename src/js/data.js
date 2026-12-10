@@ -105,7 +105,7 @@ const LOCS = {
   employ:  {name:'Employment Office',   r:[69,196,61,44], sign:['EMPLOYMENT']},
   factory: {name:'The Factory',         r:[0,156,69,84],  sign:['THE','FACTORY']},
   bank:    {name:'Bank',                r:[0,106,69,50],  sign:['BANK']},
-  market:  {name:"Brown's Market",      r:[0,56,69,50],   sign:["BROWN'S",'MARKET']}
+  market:  {name:"Black's Market",      r:[0,56,69,50],   sign:["BLACK'S",'MARKET']}
 };
 
 // Jobs: [title, hourly wage]. Listed lowest to highest.
@@ -121,12 +121,13 @@ const EMP = {
   factory: {name:'Factory',          jobs:[['Janitor',7,[],{exp:10,cloth:0}],['Assembly Worker',8,['trade'],{exp:30,cloth:0}],['Secretary',9,['jr'],{exp:40,cloth:1}],["Machinist's Helper",10,['preeng'],{exp:40,cloth:0}],['Executive Secretary',18,['bus'],{exp:50,cloth:2}],['Machinist',19,['eng'],{exp:50,cloth:0}],['Department Manager',22,['jr','eng'],{exp:60,cloth:2}],['Engineer',23,['jr','eng'],{exp:60,cloth:2}],['General Manager',25,['bus','eng'],{exp:70,cloth:2}]]},
   // Bank jobs follow the wiki: wage, shifts of experience, degrees and uniform (dependability needed equals the experience needed).
   bank:    {name:'Bank',             jobs:[['Janitor',6,[],{exp:10,cloth:0}],['Teller',10,['jr'],{exp:40,cloth:1}],['Assistant Manager',14,['bus'],{exp:50,cloth:2}],['Manager',19,['bus'],{exp:60,cloth:2}],['Broker',22,['bus','acad'],{exp:70,cloth:2}]]},
-  market:  {name:"Brown's Market",   jobs:[['Stock Clerk',5],['Checker',6],['Butcher',9,['trade']],['Manager',13,['jr']]]},
+  // Black's Market jobs follow the wiki: wage, shifts of experience, degrees and uniform (dependability is not modelled).
+  market:  {name:"Black's Market",   jobs:[['Janitor',5,[],{exp:10,cloth:0}],['Checker',8,[],{exp:20,cloth:0}],['Butcher',12,['trade'],{exp:30,cloth:0}],['Assistant Manager',15,['jr'],{exp:40,cloth:1}],['Manager',18,['bus'],{exp:50,cloth:2}]]},
   // Rent Office jobs follow the wiki: casual clothes, and the Groundskeeper still needs 10 shifts of experience (4th item overrides jobReq).
   rent:    {name:'Rent Office',      jobs:[['Groundskeeper',7,[],{exp:10,cloth:0}],['Apartment Manager',9,['jr'],{exp:30,cloth:0}]]}
 };
 const EMP_ORDER = ['zmart','monolith','qt','socket','hitech','factory','bank','market','rent'];
-const EMP_LABEL = {zmart:"Penny's Discount",monolith:'Titan Burgers',qt:'Snazzy Threads',socket:'Volt City',hitech:'Hi-Tech University',factory:'Factory',bank:'Bank',market:"Brown's Market",rent:'Rent Office'};
+const EMP_LABEL = {zmart:"Penny's Discount",monolith:'Titan Burgers',qt:'Snazzy Threads',socket:'Volt City',hitech:'Hi-Tech University',factory:'Factory',bank:'Bank',market:"Black's Market",rent:'Rent Office'};
 
 const CLOTH_NAMES = ['casual','dress','business'];
 const CLOTH = [
@@ -172,7 +173,7 @@ const STORES = {
   zmart:  {q:1, stock:[['fridge',650],['stove',490],['ctv',450],['vcr',250],['bwtv',110],['stereo',450],['micro',220],['encyc',584],['dict',120],['atlas',185]],
            events:[['baseball','Baseball Tickets',55,4],['theatre','Theatre Tickets',36,3]]}
 };
-const FOOD = [[1,58],[2,106],[4,201]];
+const FOOD = [[1,55],[2,100],[4,190]];   // Black's Market Fresh Food: weeks, base price (+1 happiness per week bought, first purchase a turn)
 // [name, base price, happiness, kind]: fast food (feeds you; one happiness bonus a turn) and soft drinks (first one a turn counts).
 const BURGERS = [['Hamburgers',79,0,'food'],['Cheeseburger',89,1,'food'],['Astro Chicken',124,2,'food'],['Fries',65,0,'food'],['Shakes',102,2,'drink'],['Colas',69,1,'drink']];
 

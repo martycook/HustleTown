@@ -101,7 +101,7 @@ PLACE.qt = p => {
   store('qt', 'SNAZZY', '#a8c0e8', '#38a860', K.wht, rows, {icon: 'clothes', note: 'Own: ' + own});
 };
 
-// ---- Brown's Market -------------------------------------------------------
+// ---- Black's Market -------------------------------------------------------
 PLACE.market = p => {
   const rows = FOOD.map((f, i) => {
     const c = price('food' + i, f[1]);
@@ -110,19 +110,18 @@ PLACE.market = p => {
   });
   rows.push({label: '10 Lottery Tickets', price: '$10', fn: () => {
     if (p.cash < 10) return afterAction({ok: false, msg: "You can't afford that."});
-    p.cash -= 10;
-    const x = Math.random();
-    let win = 0;
-    if (x < 0.005) win = 1000; else if (x < 0.035) win = 100; else if (x < 0.135) win = 15;
-    p.cash += win;
-    if (win) { Snd.win(); toast('You won $' + win + '!', true); } else { Snd.no(); toast('Sorry, no winners this time.', false); }
+    p.cash -= 10; p.tickets = (p.tickets || 0) + 1;   // drawn at the start of your next turn
+    let bonus = 0;
+    if (!p.lotHap) { p.lotHap = true; bonus = 2; p.hap += 2; }   // first pack a turn
+    Snd.buy(); toast('Tickets bought. The draw is next week.' + (bonus ? ' (+2 happiness)' : ''), true);
   }});
   rows.push({label: 'Newspaper', price: '$1', fn: () => {
+    if (p.time < 1) return afterAction({ok: false, msg: 'No time left to read it.'});
     if (p.cash < 1) return afterAction({ok: false, msg: "You can't afford that."});
-    p.cash -= 1; Snd.coin();
+    p.cash -= 1; p.time -= 1; Snd.coin();   // reading takes an hour
     D = {kind: 'news', head: G.news.head, lines: G.news.lines};
   }});
-  store('market', "BROWN'S", '#e0d0ec', '#38384c', K.red, rows, {icon: 'food'});
+  store('market', "BLACK'S", '#e0d0ec', '#38384c', K.red, rows, {icon: 'food'});
 };
 
 
