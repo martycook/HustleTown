@@ -418,3 +418,69 @@ function askMoreTime(p) {
   p.grace = true; p.rentDue = G.week + 1;
   return {ok: true, msg: 'OK. One more week. No more!'};
 }
+
+// Bank rules (the Bank screen only displays these results).
+function bankDeposit(p) {
+  const a = Math.min(CFG.bankStep, p.cash);
+  if (a <= 0) return {ok: false, msg: 'You have no cash.'};
+  p.cash -= a; p.bank += a;
+  return {ok: true, msg: 'Deposited $' + a + '.'};
+}
+function bankWithdraw(p) {
+  const a = Math.min(CFG.bankStep, p.bank);
+  if (a <= 0) return {ok: false, msg: 'Your account is empty.'};
+  p.bank -= a; p.cash += a;
+  return {ok: true, msg: 'Withdrew $' + a + '.'};
+}
+function loanPayment(p) {
+  const a = Math.min(CFG.loanStep, p.loan, p.cash);
+  if (p.loan <= 0) return {ok: false, msg: 'You have no loan.'};
+  if (a <= 0) return {ok: false, msg: 'You have no cash.'};
+  p.cash -= a; p.loan -= a;
+  return {ok: true, msg: 'Paid $' + a + ' on your loan.'};
+}
+function loanMax(p) { const j = curJob(p); return j ? j.wage * CFG.loanWageMult : CFG.loanBase; }
+function applyLoan(p) {
+  const max = loanMax(p);
+  if (p.loan + CFG.loanStep > max) return {ok: false, msg: 'Loan denied. Max is $' + max + '.'};
+  p.loan += CFG.loanStep; p.cash += CFG.loanStep;
+  return {ok: true, msg: 'Loan approved: $' + CFG.loanStep + '.'};
+}
+
+// Stock broker rules.
+function buyShare(p, i) {
+  const s = G.stocks[i];
+  if (p.cash < s.p) return {ok: false, msg: "You can't afford that."};
+  p.cash -= s.p; p.shares[i]++;
+  return {ok: true, msg: 'Bought 1 share of ' + s.n + '.'};
+}
+function sellShare(p, i) {
+  const s = G.stocks[i];
+  if (p.shares[i] <= 0) return {ok: false, msg: 'You own none.'};
+  p.cash += s.p; p.shares[i]--;
+  return {ok: true, msg: 'Sold 1 share of ' + s.n + '.'};
+}
+
+// Pawn shop rules.
+function pawnOffer(it) { return Math.round(it.paid * CFG.pawnOffer); }
+function pawnItem(p, k) {
+  const it = p.items[k], off = pawnOffer(it);
+  p.cash += off; p.hap = Math.max(0, p.hap - ITEMS[k].hap[it.q]);
+  p.pawned.push({k, q: it.q, paid: it.paid, deadline: G.week + CFG.pawnWeeks, cost: Math.round(it.paid * CFG.pawnRedeem)});
+  delete p.items[k];
+  return {ok: true, msg: 'Pawned for $' + off + '.'};
+}
+function redeemItem(p, i) {
+  const q = p.pawned[i];
+  if (!pay(p, q.cost)) return {ok: false, msg: "You can't afford that."};
+  p.items[q.k] = {q: q.q, paid: q.paid}; p.hap += ITEMS[q.k].hap[q.q]; p.pawned.splice(i, 1);
+  return {ok: true, msg: 'You got it back!'};
+}
+function buyPawned(p, i) {
+  const q = G.pawnStock[i], have = p.items[q.k];
+  if (have && have.q >= q.q) return {ok: false, msg: 'You already have one.'};
+  if (!pay(p, q.price)) return {ok: false, msg: "You can't afford that."};
+  p.items[q.k] = {q: q.q, paid: q.price}; p.hap += ITEMS[q.k].hap[q.q] - (have ? ITEMS[q.k].hap[have.q] : 0);
+  G.pawnStock.splice(i, 1);
+  return {ok: true, msg: 'You bought used ' + ITEMS[q.k].n + '.'};
+}

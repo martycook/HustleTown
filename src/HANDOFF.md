@@ -55,7 +55,7 @@ Tests write results to `<pre id="playout">`; read with `chrome --headless=new --
 
 ## Known gaps and ideas
 - Done: 20 random weekly headlines (`HEADLINES`, never the same twice in a row, `pickHeadline`), a final "Weekend Recap" card (`weekendRecap`, cash/net worth/happiness/interest/sick/rent; `#debug=recap`), and doctor/clinic flavour lines (`DOCTOR_LINES`, `CLINIC_LINES`). The weekend card holds about 8 short lines, so keep new text brief.
-- Some bank, pawn and stock rules (deposit, loan limits, redeem cost) still live in `places.js`; could move to `logic.js` like rent did (`payRent`, `askMoreTime`).
+- Bank, broker and pawn rules now live in `logic.js` (`bankDeposit`, `applyLoan`, `buyShare`, `pawnItem`, `redeemItem`, `buyPawned`, ...), with their numbers in `CFG`; `places.js` only displays the results.
 - `strongtest` bot sometimes never finishes (stuck at 3 degrees, e=46 vs goal 50, with `preeng`/`bus` available, cash plentiful). Likely a bot logic flaw (it didn't study at week 100); not confirmed as a game dead end.
 - `uitest.js` stale. No module system (plain globals) by choice.
 - `shots/logic.pdf` in the scratchpad was never read.

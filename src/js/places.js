@@ -217,14 +217,10 @@ PLACE.bank = p => {
   T('Loan $' + p.loan, PX + 66, PY + 39, K.dred);
   const x = PX + 64, w = PW - 66;
   const row = (i, label, fn) => ROW(x, PY + 50 + i * 13, w, 12, label, fn);
-  row(0, 'Deposit $100', () => { const a = Math.min(100, p.cash); if (a <= 0) return afterAction({ok: false, msg: 'You have no cash.'}); p.cash -= a; p.bank += a; afterAction({ok: true, msg: 'Deposited $' + a + '.'}); });
-  row(1, 'Withdraw $100', () => { const a = Math.min(100, p.bank); if (a <= 0) return afterAction({ok: false, msg: 'Your account is empty.'}); p.bank -= a; p.cash += a; afterAction({ok: true, msg: 'Withdrew $' + a + '.'}); });
-  row(2, 'Loan Payment', () => { const a = Math.min(200, p.loan, p.cash); if (p.loan <= 0) return afterAction({ok: false, msg: 'You have no loan.'}); if (a <= 0) return afterAction({ok: false, msg: 'You have no cash.'}); p.cash -= a; p.loan -= a; afterAction({ok: true, msg: 'Paid $' + a + ' on your loan.'}); });
-  row(3, 'Apply For Loan', () => {
-    const j = curJob(p), max = j ? j.wage * 150 : 300;
-    if (p.loan + 200 > max) return afterAction({ok: false, msg: 'Loan denied. Max is $' + max + '.'});
-    p.loan += 200; p.cash += 200; afterAction({ok: true, msg: 'Loan approved: $200.'});
-  });
+  row(0, 'Deposit $' + CFG.bankStep, () => afterAction(bankDeposit(p)));
+  row(1, 'Withdraw $' + CFG.bankStep, () => afterAction(bankWithdraw(p)));
+  row(2, 'Loan Payment', () => afterAction(loanPayment(p)));
+  row(3, 'Apply For Loan', () => afterAction(applyLoan(p)));
   row(4, 'See The Broker', () => { S.sub = 'broker'; });
   workBtn('bank');
   doneBtn();
@@ -236,8 +232,8 @@ function broker(p) {
     const y = PY + 44 + i * 22;
     T(s.n + ' $' + s.p + (s.p >= s.last ? ' +' : ' -'), PX + 68, y, s.p >= s.last ? K.dgrn : K.dred);
     T('You own ' + p.shares[i], PX + 68, y + 9, K.g3);
-    BTN(PX + 128, y - 1, 24, 11, 'BUY', () => { if (p.cash < s.p) return afterAction({ok: false, msg: "You can't afford that."}); p.cash -= s.p; p.shares[i]++; afterAction({ok: true, msg: 'Bought 1 share of ' + s.n + '.'}); });
-    BTN(PX + 154, y - 1, 26, 11, 'SELL', () => { if (p.shares[i] <= 0) return afterAction({ok: false, msg: 'You own none.'}); p.cash += s.p; p.shares[i]--; afterAction({ok: true, msg: 'Sold 1 share of ' + s.n + '.'}); });
+    BTN(PX + 128, y - 1, 24, 11, 'BUY', () => afterAction(buyShare(p, i)));
+    BTN(PX + 154, y - 1, 26, 11, 'SELL', () => afterAction(sellShare(p, i)));
   });
   BTN(PX + PW - 98, PY + PH - 14, 48, 12, 'BACK', () => { S.sub = null; });
   doneBtn();
@@ -260,33 +256,18 @@ PLACE.pawn = p => {
   const list = [];
   const base = {}; STORES.socket.stock.forEach(s => base[s[0]] = s[1]);
   if (S.sub === 'pawn') {
-    T('Pawn what? (40%)', x, PY + 30, K.wht);
+    T('Pawn what? (' + Math.round(CFG.pawnOffer * 100) + '%)', x, PY + 30, K.wht);
     Object.keys(p.items).forEach(k => {
-      const it = p.items[k], off = Math.round(it.paid * 0.4);
-      list.push([ITEMS[k].n, '$' + off, () => {
-        p.cash += off; p.hap = Math.max(0, p.hap - ITEMS[k].hap[it.q]);
-        p.pawned.push({k, q: it.q, paid: it.paid, deadline: G.week + 4, cost: Math.round(it.paid * 0.5)});
-        delete p.items[k]; afterAction({ok: true, msg: 'Pawned for $' + off + '.'});
-      }]);
+      list.push([ITEMS[k].n, '$' + pawnOffer(p.items[k]), () => afterAction(pawnItem(p, k))]);
     });
     if (!list.length) TW('You have nothing to pawn.', x, PY + 44, 18, K.wht, {lh: 9});
   } else if (S.sub === 'redeem') {
-    T('Redeem (4 weeks)', x, PY + 30, K.wht);
-    p.pawned.forEach((q, i) => list.push([ITEMS[q.k].n + ' w' + q.deadline, '$' + q.cost, () => {
-      if (!pay(p, q.cost)) return afterAction({ok: false, msg: "You can't afford that."});
-      p.items[q.k] = {q: q.q, paid: q.paid}; p.hap += ITEMS[q.k].hap[q.q]; p.pawned.splice(i, 1);
-      afterAction({ok: true, msg: 'You got it back!'});
-    }]));
+    T('Redeem (' + CFG.pawnWeeks + ' weeks)', x, PY + 30, K.wht);
+    p.pawned.forEach((q, i) => list.push([ITEMS[q.k].n + ' w' + q.deadline, '$' + q.cost, () => afterAction(redeemItem(p, i))]));
     if (!list.length) TW('Nothing pawned.', x, PY + 44, 18, K.wht, {lh: 9});
   } else if (S.sub === 'buy') {
     T('Used goods:', x, PY + 30, K.wht);
-    G.pawnStock.forEach((q, i) => list.push([ITEMS[q.k].n, '$' + q.price, () => {
-      const have = p.items[q.k];
-      if (have && have.q >= q.q) return afterAction({ok: false, msg: 'You already have one.'});
-      if (!pay(p, q.price)) return afterAction({ok: false, msg: "You can't afford that."});
-      p.items[q.k] = {q: q.q, paid: q.price}; p.hap += ITEMS[q.k].hap[q.q] - (have ? ITEMS[q.k].hap[have.q] : 0);
-      G.pawnStock.splice(i, 1); Snd.buy(); afterAction({ok: true, msg: 'You bought used ' + ITEMS[q.k].n + '.'});
-    }]));
+    G.pawnStock.forEach((q, i) => list.push([ITEMS[q.k].n, '$' + q.price, () => { const r = buyPawned(p, i); if (r.ok) Snd.buy(); afterAction(r); }]));
     if (!list.length) TW('Nothing in stock.', x, PY + 44, 18, K.wht, {lh: 9});
   }
   list.slice(0, 7).forEach((l, i) => ROW(x - 2, PY + 40 + i * 10, w + 2, 10, l[0], l[2], {right: l[1], fg: K.wht, hv: 'rgba(0,0,0,0.25)'}));

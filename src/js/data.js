@@ -35,6 +35,13 @@ const CFG = {
   thiefSecure: 0.03,     // pickpocket chance per weekend (secure lofts / low-cost)
   thiefLowCost: 0.15,
   thiefMinCash: 60,      // the pickpocket ignores you below this
+  bankStep: 100,         // deposit / withdraw amount at the bank
+  loanStep: 200,         // loan taken or repaid at a time
+  loanBase: 300,         // loan limit when unemployed (otherwise wage x loanWageMult)
+  loanWageMult: 150,
+  pawnOffer: 0.4,        // pawn broker pays this share of what you paid
+  pawnRedeem: 0.5,       // redeeming costs this share of what you paid
+  pawnWeeks: 4,          // weeks you have to redeem
   pawnResale: 0.6,       // unredeemed pawn goods go on sale at this share of what was paid
   evictionHapLoss: 15,
   rentPeriod: 4,         // weeks of rent paid at a time
