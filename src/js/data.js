@@ -101,7 +101,8 @@ const LOCS = {
 // Jobs: [title, wage per hour, degrees needed]. Most jobs need none; the best-paying need one or two specific degrees.
 const EMP = {
   zmart:   {name:'Discount Store',   jobs:[['Clerk',4],['Assistant Manager',6],['Manager',7,['jr']]]},
-  monolith:{name:'Burger Joint',     jobs:[['Fry Cook',4],['Cashier',5],['Assistant Manager',7],['Manager',9,['jr']]]},
+  // Titan Burgers jobs follow the wiki: wage, shifts of experience, degrees and uniform (dependability is not modelled).
+  monolith:{name:'Burger Joint',     jobs:[['Cook',5,[],{exp:0,cloth:0}],['Clerk',6,[],{exp:10,cloth:0}],['Assistant Manager',7,[],{exp:20,cloth:0}],['Manager',8,['jr'],{exp:30,cloth:1}]]},
   qt:      {name:'Clothing Store',   jobs:[['Salesperson',7],['Assistant Manager',9,['jr']],['Manager',12,['bus']]]},
   socket:  {name:'Appliance Store',  jobs:[['Salesperson',5],['Electronics Repair',11,['etech']],['Manager',14,['jr','etech']]]},
   hitech:  {name:'University',       jobs:[['Janitor',5,[],{exp:10,cloth:0}],['Teacher',11,['acad'],{exp:40,cloth:1}],['Professor',20,['research'],{exp:50,cloth:1}]]},
@@ -160,7 +161,8 @@ const STORES = {
            events:[['baseball','Baseball Tickets',55,4],['theatre','Theatre Tickets',36,3]]}
 };
 const FOOD = [[1,58],[2,106],[4,201]];
-const BURGERS = [['Hamburgers',83],['Cheeseburger',94],['Astro Chicken',131],['Fries',68],['Shakes',108],['Colas',73]];
+// [name, base price, happiness, kind]: fast food (feeds you; one happiness bonus a turn) and soft drinks (first one a turn counts).
+const BURGERS = [['Hamburgers',79,0,'food'],['Cheeseburger',89,1,'food'],['Astro Chicken',124,2,'food'],['Fries',65,0,'food'],['Shakes',102,2,'drink'],['Colas',69,1,'drink']];
 
 // The 11 degrees and what each needs first (pre). Only Jr. College and Trade School are open at the start.
 const DEGREES = [

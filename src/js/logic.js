@@ -15,7 +15,7 @@ function newPlayer(id, ch) {
     cash: CFG.startCash, bank: 0, loan: 0, loanDue: 0, defaults: 0, shares: [0, 0, 0],
     goal: {w: 50, h: 50, e: 50, c: 50},
     hap: 0, items: {}, pawned: [], clothHap: {casual: 1},
-    food: 0, ateOut: false, hungry: false, sick: 0,
+    food: 0, ateOut: false, foodHap: false, drinkHap: false, hungry: false, sick: 0,
     clothes: {casual: 8, dress: 0, business: 0},
     degrees: [], credits: 0, courses: {}, progress: {}, extraEdu: 0,
     job: null, exp: 0,
@@ -317,7 +317,7 @@ function weekendFood(p, pages) {
     p.hungry = true; loseHap(p, CFG.sickHapLoss);
     addPage(pages, 'Hungry!', 'You had nothing to eat this week. You will be weak next week and lose some time.', 'sad');
   }
-  p.ateOut = false;
+  p.ateOut = false; p.foodHap = false; p.drinkHap = false;
   return spoiled;
 }
 function weekendSickness(p, pages, spoiled) {

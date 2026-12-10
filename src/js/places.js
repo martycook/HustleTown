@@ -78,10 +78,13 @@ PLACE.monolith = p => {
     const c = price('burger' + i, b[1]);
     return {label: b[0], price: '$' + c, fn: () => {
       if (p.cash < c) return afterAction({ok: false, msg: "You can't afford that."});
-      p.cash -= c; p.hap += 1;   // eating takes no time
-      p.ateOut = true;
+      p.cash -= c;   // eating takes no time
+      let bonus = 0;
+      if (b[3] === 'food') { p.ateOut = true; if (!p.foodHap && b[2]) { p.foodHap = true; bonus = b[2]; } }   // one food bonus a turn
+      else if (!p.drinkHap && b[2]) { p.drinkHap = true; bonus = b[2]; }                                      // one drink bonus a turn
+      p.hap += bonus;
       Snd.buy();
-      afterAction({ok: true, msg: 'Yum! Full for the week!'});
+      afterAction({ok: true, msg: b[3] === 'food' ? 'Yum! Full for the week!' + (bonus ? ' (+' + bonus + ' happiness)' : '') : (bonus ? 'Refreshing! (+' + bonus + ' happiness)' : 'Glug glug.')});
     }};
   });
   store('monolith', 'TITAN', '#f8f0a0', '#2c3cc8', K.org, rows, {icon: 'burger'});

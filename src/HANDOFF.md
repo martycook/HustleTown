@@ -47,6 +47,7 @@ Tests write results to `<pre id="playout">`; read with `chrome --headless=new --
 
 ## Decisions to keep
 - No text may escape its panel (wrap and the audit test). Titles are already in location tiles, so no hover title.
+- Titan Burgers follows the wiki: prices, Cook/Clerk/Assistant Manager/Manager jobs, one food and one drink happiness bonus per turn (reset at week end). Dependability not modelled.
 - Eating and enrolling cost no time, but picking a new course needs 1+ hour and takes its first lesson. Hi-Tech U follows the wiki: $50 fee x economy, 6-hour lessons (a full lesson even with less time left), 4 courses at once, +5 happiness on graduating. Dependability and max-experience bonuses are not modelled.
 - Player panel clears last week's messages at week change; no "Player N"/"Time left" text on it.
 - Employment Office sign says just "EMPLOYMENT" (a two-line sign squashed the building); the panel inside says "EMPLOYMENT OFFICE".
