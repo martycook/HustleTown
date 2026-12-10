@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Fast Lane</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  html,body{margin:0;height:100%;background:#000;overflow:hidden}
+  body{display:flex;align-items:center;justify-content:center}
+  canvas{image-rendering:pixelated;image-rendering:crisp-edges;background:#000;touch-action:none;outline:none}
+  #err{position:fixed;left:0;top:0;right:0;color:#f55;font:12px monospace;background:#000c;white-space:pre-wrap;z-index:9;pointer-events:none}
+</style>
+</head>
+<body>
+<canvas id="c" width="320" height="240" tabindex="0"></canvas>
+<div id="err"></div>
+<script>
+window.addEventListener('error',function(e){document.getElementById('err').textContent+=e.message+' ('+(e.filename||'').split('/').pop()+':'+e.lineno+')\n';});
+</script>
+<script src="js/data.js"></script>
+<script src="js/gfx.js"></script>
+<script src="js/art.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/logic.js"></script>
+<script src="js/screens.js"></script>
+<script src="js/places.js"></script>
+<script src="js/demo.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

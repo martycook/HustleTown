@@ -1,0 +1,166 @@
+'use strict';
+// ---------------------------------------------------------------------------
+// data.js - all names, prices, jobs and tunable numbers live here.
+// Change THEME / SHOP names to re-skin the game (e.g. back to original brands).
+// ---------------------------------------------------------------------------
+const THEME = {
+  title: 'THE FAST LANE',
+  rival: 'Smith',          // the AI opponent
+  thief: 'Slippery Pete',  // the town pickpocket
+  paper: 'Daily News'
+};
+
+const CFG = {
+  timePerWeek: 60,       // time units per week
+  stepCost: 2,           // time units per street step
+  shiftTime: 6,          // a work shift
+  shiftTimeStudy: 5,     // a study session
+  relaxTime: 6,
+  goalDefault: 50,       // each goal starts here (each goal is 10-100, so a player's total runs 40-400)
+  startCash: 200,
+  startRent: 325,
+  startRentDue: 4,
+  classesPerDegree: 10,
+  hungerPenalty: 10,     // time units lost the week after going hungry
+  sickSpoiled: 0.5,      // chance of food poisoning when food spoils (no room in the fridge)
+  sickRandom: 0.03,      // chance of a plain illness any weekend (halved when happy)
+  doctorFee: [40, 90],   // doctor's bill (scaled by the economy)
+  sickTime: [8, 12],     // time units lost the following week
+  clinicWait: 4,         // extra time lost when you cannot pay the doctor
+  sickHapLoss: 3,        // happiness lost to hunger or illness
+  happyEnough: 30,       // happiness at which random illness is halved
+  breakChance: 0.025,    // weekly chance a cheap appliance breaks
+  burglaryChance: 0.05,  // weekly chance of a burglary in the low-cost apartment
+  layoffChance: 0.025,   // weekly chance of losing your job
+  thiefSecure: 0.03,     // pickpocket chance per weekend (secure lofts / low-cost)
+  thiefLowCost: 0.15,
+  thiefMinCash: 60,      // the pickpocket ignores you below this
+  pawnResale: 0.6,       // unredeemed pawn goods go on sale at this share of what was paid
+  evictionHapLoss: 15,
+  rentPeriod: 4,         // weeks of rent paid at a time
+  loanInterest: 0.015,
+  bankInterest: 0.004
+};
+
+// Locations, in clockwise ring order around the board.
+const RING = ['security','rent','lowcost','pawn','zmart','monolith','qt','socket','hitech','employ','factory','bank','market'];
+
+const LOCS = {
+  security:{name:'Secure Lofts',        r:[0,0,69,56],    sign:['SECURE','LOFTS']},
+  rent:    {name:'Rent Office',         r:[69,0,61,56],   sign:['RENT','OFFICE']},
+  lowcost: {name:'Low-Cost Apartment',  r:[130,0,61,56],  sign:['LOW-COST','HOUSING']},
+  pawn:    {name:'Pawn Shop',           r:[191,0,61,56],  sign:['PAWN SHOP']},
+  zmart:   {name:"Penny's Discount",    r:[252,0,68,56],  sign:["PENNY'S",'DISCOUNT']},
+  monolith:{name:'Titan Burgers',       r:[252,56,68,48], sign:['TITAN','BURGERS']},
+  qt:      {name:'Snazzy Threads',      r:[252,104,68,52],sign:['SNAZZY','THREADS']},
+  socket:  {name:'Volt City Appliances',r:[252,156,68,84],sign:['VOLT CITY','APPLIANCES']},
+  hitech:  {name:'Hi-Tech University',  r:[191,196,61,44],sign:['HI-TECH U']},
+  employ:  {name:'Employment Office',   r:[69,196,61,44], sign:['EMPLOYMENT']},
+  factory: {name:'The Factory',         r:[0,156,69,84],  sign:['THE','FACTORY']},
+  bank:    {name:'Bank',                r:[0,106,69,50],  sign:['BANK']},
+  market:  {name:"Brown's Market",      r:[0,56,69,50],   sign:["BROWN'S",'MARKET']}
+};
+
+// Jobs: [title, hourly wage]. Listed lowest to highest.
+const EMP = {
+  zmart:   {name:'Discount Store',   jobs:[['Clerk',4],['Assistant Manager',6],['Manager',7]]},
+  monolith:{name:'Burger Joint',     jobs:[['Fry Cook',4],['Cashier',5],['Assistant Manager',7],['Manager',9]]},
+  qt:      {name:'Clothing Store',   jobs:[['Salesperson',7],['Assistant Manager',9],['Manager',12]]},
+  socket:  {name:'Appliance Store',  jobs:[['Salesperson',5],['Electronics Repair',11],['Manager',14]]},
+  hitech:  {name:'University',       jobs:[['Janitor',5],["Teacher's Aide",8],['Teacher',14],['Professor',19]]},
+  factory: {name:'Factory',          jobs:[['Janitor',7],['Assembly Worker',8],['Secretary',9],["Machinist's Helper",10],['Executive Secretary',19],['Machinist',20],['Department Manager',23],['Engineer',24],['General Manager',26]]},
+  bank:    {name:'Bank',             jobs:[['Janitor',6],['Teller',10],['Assistant Manager',14],['Manager',20],['Investment Broker',23]]},
+  market:  {name:"Brown's Market",   jobs:[['Stock Clerk',5],['Checker',6],['Butcher',9],['Manager',13]]},
+  rent:    {name:'Rent Office',      jobs:[['Maintenance',6],['Secretary',8],['Leasing Agent',11],['Manager',15]]}
+};
+const EMP_ORDER = ['zmart','monolith','qt','socket','hitech','factory','bank','market','rent'];
+const EMP_LABEL = {zmart:"Penny's Discount",monolith:'Titan Burgers',qt:'Snazzy Threads',socket:'Volt City',hitech:'Hi-Tech University',factory:'Factory',bank:'Bank',market:"Brown's Market",rent:'Rent Office'};
+
+const CLOTH_NAMES = ['casual','dress','business'];
+const CLOTH = [
+  {k:'casual',  n:'Casual Clothes', base:77,  dur:12, hap:2},
+  {k:'dress',   n:'Dress Clothes',  base:132, dur:16, hap:3},
+  {k:'business',n:'Business Suit',  base:312, dur:20, hap:5}
+];
+
+// What a job needs: clothes level, degrees completed, shifts worked.
+function jobReq(wage, idx) {
+  // the first (entry-level) job at every employer needs nothing
+  if (idx === 0) return {cloth: -1, deg: 0, exp: 0};
+  return {
+    cloth: wage <= 8 ? 0 : (wage <= 16 ? 1 : 2),
+    deg:   Math.max(0, Math.floor((wage - 5) / 4)),
+    exp:   Math.max(0, Math.round((wage - 4) * 0.9))
+  };
+}
+
+// Possessions. hap = [_, cheap quality, good quality]
+const ITEMS = {
+  fridge:  {n:'Refrigerator', hap:[0,3,6],  icon:'fridge'},
+  freezer: {n:'Freezer',      hap:[0,2,4],  icon:'fridge'},
+  stove:   {n:'Stove',        hap:[0,3,6],  icon:'stove'},
+  ctv:     {n:'Color TV',     hap:[0,5,9],  icon:'tv'},
+  bwtv:    {n:'Black & White TV', hap:[0,4,4], icon:'tv'},
+  vcr:     {n:'VCR',          hap:[0,3,5],  icon:'vcr'},
+  stereo:  {n:'Stereo',       hap:[0,4,7],  icon:'stereo'},
+  micro:   {n:'Microwave',    hap:[0,2,4],  icon:'micro'},
+  hottub:  {n:'Hot Tub',      hap:[0,5,10], icon:'tub'},
+  computer:{n:'Computer',     hap:[0,4,8],  icon:'computer', edu:4},
+  encyc:   {n:'Encyclopedia', hap:[0,3,3],  icon:'books', edu:4}
+};
+// Stores: base prices (the weekly price is base * economy * a small random wobble)
+const STORES = {
+  socket: {q:2, stock:[['fridge',928],['freezer',543],['stove',604],['ctv',556],['vcr',352],['stereo',436],['micro',349],['hottub',1330],['computer',1694]]},
+  zmart:  {q:1, stock:[['fridge',780],['stereo',390],['bwtv',135],['encyc',584]],
+           events:[['baseball','Baseball Tickets',55,4],['theatre','Theatre Tickets',36,3]]}
+};
+const FOOD = [[1,58],[2,106],[4,201]];
+const BURGERS = [['Hamburgers',83],['Cheeseburger',94],['Astro Chicken',131],['Fries',68],['Shakes',108],['Colas',73]];
+
+const DEGREES = [
+  {k:'trade', n:'Trade School',     pre:null},
+  {k:'jr',    n:'Jr. College',      pre:null},
+  {k:'etech', n:'Electronics Tech', pre:'trade'},
+  {k:'preeng',n:'Pre-Engineering',  pre:'jr'},
+  {k:'bus',   n:'Business Admin',   pre:'jr'},
+  {k:'eng',   n:'Engineering',      pre:'preeng'},
+  {k:'acad',  n:'Academic',         pre:'bus'},
+  {k:'grad',  n:'Post-Graduate',    pre:'acad'}
+];
+const EDU_PER_DEGREE = 12.5;
+
+const STOCKS = [{n:'TECHCO',p:40},{n:'RETAIL',p:25},{n:'GOLDEX',p:60}];
+
+const CHARS = [
+  {hair:'#7a5230', shirt:'#f4f4ec', pants:'#4a78b8', skin:'#f4bc94', tok:'#50c050'},
+  {hair:'#6b3b1f', shirt:'#e8409c', pants:'#f4b4b4', skin:'#f4bc94', long:true,   tok:'#e04040'},
+  {hair:'#262626', shirt:'#e8e0f0', pants:'#202850', skin:'#e0a880', stache:true, tok:'#4068d8'},
+  {hair:'#d06030', shirt:'#f8d8a8', pants:'#f4d880', skin:'#f4bc94', long:true,   tok:'#f8dc50'}
+];
+
+// Weekend flavour text. {c:[min,max]} is the cost, h the happiness change.
+const WEEKENDS = [
+  {t:'You closed your curtains, locked your doors, turned off the lights, and ate presweetened breakfast cereal with little marshmallows!', c:[8,14], h:0},
+  {t:'You went panning for gold this weekend, but all you got was wet.', c:[10,18], h:0},
+  {t:'You spent the weekend fishing. A seagull stole your sandwich.', c:[8,16], h:1},
+  {t:'You watched your neighbor wash his car. Twice.', c:[0,6], h:0},
+  {t:'You went to a garage sale and bought a lamp shaped like a flamingo.', c:[14,30], h:1},
+  {t:'You had a picnic in the park. The ants had a better time than you.', c:[10,20], h:1},
+  {t:'You tried to learn the accordion. The neighbors are not amused.', c:[12,24], h:0},
+  {t:'You went bowling and rolled a personal best of 47.', c:[10,18], h:2},
+  {t:'You took a long drive and got lost. Gas was not cheap.', c:[14,28], h:0},
+  {t:'You cleaned the apartment top to bottom and found a lost sock.', c:[0,5], h:1},
+  {t:'You went to the county fair and won a stuffed ostrich.', c:[16,30], h:2},
+  {t:'You spent the weekend napping. It was glorious.', c:[0,4], h:2},
+  {t:'You joined a friend at a barbecue. You brought the ice.', c:[8,16], h:2},
+  {t:'You stayed home and watched the paint dry. It dried.', c:[0,4], h:-1},
+  {t:'You went to the movies but fell asleep during the previews.', c:[12,20], h:0}
+];
+
+const HEADLINES = [
+  'LOCAL MAN RELAXES; NEIGHBORS STUNNED',
+  'FACTORY ANNOUNCES RECORD PRODUCTION OF WIDGETS',
+  'TOWN COUNCIL DEBATES NEW PARKING METER',
+  'HI-TECH U. STUDENTS PROTEST CAFETERIA GRAVY',
+  'BURGER PRICES: HOW HIGH CAN THEY GO?'
+];

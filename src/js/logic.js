@@ -1,0 +1,399 @@
+'use strict';
+// ---------------------------------------------------------------------------
+// logic.js - game rules. No drawing in here.
+// ---------------------------------------------------------------------------
+let G = null;
+
+const rnd = (a, b) => a + Math.random() * (b - a);
+const ri = (a, b) => Math.floor(rnd(a, b + 1));
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+function newPlayer(id, ch) {
+  return {
+    id, ch, name: 'Player ' + (id + 1),
+    cash: CFG.startCash, bank: 0, loan: 0, shares: [0, 0, 0],
+    goal: {w: 50, h: 50, e: 50, c: 50},
+    hap: 0, items: {}, pawned: [], clothHap: {casual: 1},
+    food: 0, ateOut: false, hungry: false, sick: 0,
+    clothes: {casual: 8, dress: 0, business: 0},
+    degrees: [], credits: 0, courses: {}, progress: {}, extraEdu: 0,
+    job: null, exp: 0,
+    home: 'lowcost', rentAmt: CFG.startRent, rentDue: CFG.startRentDue, grace: false,
+    loc: 'lowcost', time: CFG.timePerWeek, won: false, wonWeek: 0
+  };
+}
+
+function newGame(humans, jonesOn, diff) {
+  G = {
+    week: 1, turn: 0, eco: 1.0, trend: 0,
+    players: humans.map((ch, i) => newPlayer(i, ch)),
+    jones: null, mult: {}, stocks: STOCKS.map(s => ({n: s.n, p: s.p, last: s.p})),
+    pawnStock: [], rentMult: {lowcost: 1.3, security: 1.0}, news: null, over: false
+  };
+  if (jonesOn) G.jones = newJones(diff);
+  refreshPrices();
+  seedPawn();
+  G.news = makeNews();
+  return G;
+}
+
+// ---- derived stats ---------------------------------------------------------
+function curJob(p) {
+  if (!p.job) return null;
+  const e = EMP[p.job.emp];
+  const j = e.jobs[p.job.idx];
+  return {emp: p.job.emp, title: j[0], wage: j[1], idx: p.job.idx};
+}
+function itemValue(p) {
+  let v = 0;
+  Object.keys(p.items).forEach(k => v += p.items[k].paid * 0.5);
+  return v;
+}
+function stockValue(p) { return p.shares.reduce((a, n, i) => a + n * G.stocks[i].p, 0); }
+function netWorth(p) { return p.cash + p.bank - p.loan + stockValue(p) + itemValue(p); }
+function pts(p) {
+  const job = curJob(p);
+  return {
+    w: clamp(Math.round(netWorth(p) / 100), 0, 100),
+    h: clamp(Math.round(p.hap), 0, 100),
+    e: clamp(Math.round(p.degrees.length * EDU_PER_DEGREE + p.extraEdu), 0, 100),
+    c: job ? clamp(Math.round(job.wage * 100 / 26), 0, 100) : 0
+  };
+}
+function goalsMet(p) {
+  const v = pts(p), g = p.goal;
+  return v.w >= g.w && v.h >= g.h && v.e >= g.e && v.c >= g.c;
+}
+function bestClothes(p) {
+  let b = -1;
+  CLOTH.forEach((c, i) => { if (p.clothes[c.k] > 0) b = i; });
+  return b;
+}
+function foodCap(p) { return p.items.freezer ? 4 : (p.items.fridge ? 2 : 1); }
+function comfort(p) { let c = 0; Object.keys(p.items).forEach(k => c += ITEMS[k].hap[p.items[k].q]); return c; }
+
+// ---- prices ---------------------------------------------------------------
+function refreshPrices() {
+  Object.keys(STORES).forEach(s => {
+    STORES[s].stock.forEach(it => { G.mult[s + it[0]] = rnd(0.92, 1.12); });
+    (STORES[s].events || []).forEach(it => { G.mult[s + it[0]] = rnd(0.9, 1.15); });
+  });
+  CLOTH.forEach(c => { G.mult['qt' + c.k] = rnd(0.92, 1.12); });
+  FOOD.forEach((f, i) => { G.mult['food' + i] = rnd(0.94, 1.08); });
+  BURGERS.forEach((b, i) => { G.mult['burger' + i] = rnd(0.9, 1.15); });
+  ['lowcost', 'security'].forEach(k => { G.mult['rent' + k] = rnd(0.95, 1.08); });
+  G.mult.fee = rnd(0.95, 1.1);
+}
+function price(key, base) { return Math.max(1, Math.round(base * G.eco * (G.mult[key] || 1))); }
+function rentQuote(k) { return Math.round((k === 'security' ? 540 : 380) * G.eco * (G.mult['rent' + k] || 1)); }
+function courseFee(i) { return Math.round((65 + i * 12) * G.eco * (G.mult.fee || 1)); }
+
+function updateEconomy() {
+  // monthly economy shift
+  if ((G.week - 1) % 4 === 0 && G.week > 1) {
+    const d = rnd(-0.1, 0.14);
+    G.eco = clamp(G.eco * (1 + d), 0.8, 1.45);
+    G.trend = d;
+  }
+  refreshPrices();
+  G.stocks.forEach(s => {
+    s.last = s.p;
+    const drift = (s.n === 'GOLDEX' ? G.trend * 0.8 : 0.004);
+    s.p = Math.max(5, Math.round(s.p * (1 + rnd(-0.12, 0.13) + drift)));
+  });
+  seedPawn();
+}
+function seedPawn() {
+  G.pawnStock = G.pawnStock.filter(x => !x.shop);
+  const keys = ['fridge', 'stove', 'ctv', 'vcr', 'stereo', 'micro', 'freezer', 'computer'];
+  const have = G.pawnStock.slice();
+  G.pawnStock = G.pawnStock.filter(x => !x.shop);
+  const n = ri(2, 4);
+  const base = {};
+  STORES.socket.stock.forEach(s => base[s[0]] = s[1]);
+  for (let i = 0; i < n; i++) {
+    const k = pick(keys);
+    if (G.pawnStock.some(x => x.k === k)) continue;
+    G.pawnStock.push({k, q: 1, price: Math.round(base[k] * 0.5 * G.eco * rnd(0.9, 1.1)), paid: Math.round(base[k] * 0.5), shop: true});
+  }
+}
+
+// ---- news -----------------------------------------------------------------
+function makeNews() {
+  const lines = [];
+  let head;
+  if (G.trend > 0.05) head = 'PRICES RISING! COST OF LIVING UP ' + Math.round(G.trend * 100) + '% THIS MONTH';
+  else if (G.trend < -0.04) head = 'PRICES FALLING! SHOPPERS CHEER';
+  else head = pick(HEADLINES);
+  if (Math.random() < 0.35) head = THEME.thief.toUpperCase() + ' HAS LIFTED ANOTHER WALLET';
+  lines.push('Economy index: ' + Math.round(G.eco * 100) + '.');
+  if (G.jones) {
+    const j = G.jones, tot = j.goal.w + j.goal.h + j.goal.e + j.goal.c;
+    const done = Math.min(100, Math.round((j.prog.w + j.prog.h + j.prog.e + j.prog.c) / tot * 100));
+    lines.push(THEME.rival + ' is ' + done + '% of the way to his goals.');
+  }
+  const s = G.stocks.map(x => x.n + ' $' + x.p + (x.p >= x.last ? ' up' : ' down')).join(', ');
+  lines.push('Stocks: ' + s + '.');
+  return {head, lines};
+}
+
+// ---- Smith (the AI rival) ---------------------------------------------------
+function newJones(diff) {
+  const g = {w: CFG.goalDefault, h: CFG.goalDefault, e: CFG.goalDefault, c: CFG.goalDefault};   // adjustable on his goals screen
+  return {goal: g, prog: {w: 2, h: 0, e: 0, c: 0}, diff: diff || 'fair', loc: 'lowcost', won: false, wonWeek: 0, skill: rnd(0.86, 1.14)};   // skill: each game he is a little better or worse
+}
+function jonesWeek() {
+  const j = G.jones;
+  if (!j || j.won) return;
+  const rate = {easy: 4.3, fair: 6.2, broke: 8.2}[j.diff] * (j.skill || 1);
+  const ks = ['w', 'h', 'e', 'c'];
+  let need = 0;
+  ks.forEach(k => { if (j.prog[k] < j.goal[k]) need += j.goal[k]; });
+  ks.forEach(k => {
+    if (j.prog[k] >= j.goal[k]) return;
+    j.prog[k] = Math.min(j.goal[k], j.prog[k] + rate * (j.goal[k] / need) * rnd(0.6, 1.4));
+  });
+  if (Math.random() < 0.06) j.prog.w = Math.max(0, j.prog.w - ri(2, 5)); // a bad week
+  j.loc = pick(RING);
+  if (ks.every(k => j.prog[k] >= j.goal[k] - 0.01)) { j.won = true; j.wonWeek = G.week; }
+}
+
+// ---- actions (return {ok,msg}) ----------------------------------------------
+function pay(p, amt) { if (p.cash < amt) return false; p.cash -= amt; return true; }
+
+function buyItem(p, store, k, base) {
+  const q = STORES[store].q, cost = price(store + k, base);
+  const have = p.items[k];
+  if (have && have.q >= q) return {ok: false, msg: 'You already have one of those.'};
+  if (!pay(p, cost)) return {ok: false, msg: "You can't afford that."};
+  const gained = ITEMS[k].hap[q] - (have ? ITEMS[k].hap[have.q] : 0);
+  p.hap += gained;
+  if (ITEMS[k].edu && !(have)) p.extraEdu += ITEMS[k].edu;
+  p.items[k] = {q, paid: cost + (have ? have.paid : 0)};
+  return {ok: true, msg: 'You bought a ' + ITEMS[k].n + '! (+' + gained + ' happiness)'};
+}
+function buyClothes(p, c) {
+  const cost = price('qt' + c.k, c.base);
+  if (!pay(p, cost)) return {ok: false, msg: "You can't afford that."};
+  p.clothes[c.k] = c.dur;
+  let m = 'You bought ' + c.n.toLowerCase() + '.';
+  if (!p.clothHap[c.k]) { p.clothHap[c.k] = 1; p.hap += c.hap; m += ' (+' + c.hap + ' happiness)'; }
+  return {ok: true, msg: m};
+}
+function buyFood(p, weeks, cost) {
+  if (!pay(p, cost)) return {ok: false, msg: "You can't afford that."};
+  p.food += weeks;
+  return {ok: true, msg: 'You now have ' + p.food + ' week(s) of food.' + (p.food > foodCap(p) ? ' Some will spoil!' : '')};
+}
+function spendTime(p, t) {
+  if (p.time < t) return false;
+  p.time -= t; return true;
+}
+function doWork(p) {
+  const job = curJob(p);
+  if (!job) return {ok: false, msg: 'You have no job.'};
+  const req = jobReq(job.wage, job.idx);
+  if (bestClothes(p) < req.cloth) return {ok: false, msg: 'You need ' + CLOTH_NAMES[req.cloth] + ' clothes to work here!'};
+  if (p.time < 1) return {ok: false, msg: 'No time left to work.'};
+  // A full shift is 6 units; with less time left you work a shorter shift, paid by the hour.
+  const hrs = Math.min(CFG.shiftTime, p.time);
+  p.time -= hrs;
+  const earn = Math.round(job.wage * hrs);
+  p.cash += earn; p.exp += hrs / CFG.shiftTime;
+  return {ok: true, msg: (hrs < CFG.shiftTime ? 'You worked ' + hrs + ' hrs' : 'You worked a shift') + ' and earned $' + earn + '.'};
+}
+function applyJob(p, emp, idx) {
+  const j = EMP[emp].jobs[idx], req = jobReq(j[1], idx);
+  const cur = curJob(p);
+  if (cur && cur.emp === emp && p.job.idx === idx) return {ok: false, msg: 'You already have that job.'};
+  // Clothes are checked when you go to work, not when you apply.
+  if (p.degrees.length < req.deg) return {ok: false, msg: 'Not enough education'};
+  if (p.exp < req.exp) return {ok: false, msg: 'Not enough experience'};
+  p.job = {emp, idx};
+  return {ok: true, msg: 'Congratulations! You are hired as ' + j[0] + ' for $' + j[1] + '/hr.'};
+}
+function relaxGain(p) { return 1 + Math.floor(comfort(p) / 20) + (p.home === 'security' ? 1 : 0); }
+function doRelax(p) {
+  if (p.time < 1) return {ok: false, msg: 'No time left.'};
+  const hrs = Math.min(CFG.relaxTime, p.time);
+  p.time -= hrs;
+  const g = Math.max(1, Math.round(relaxGain(p) * hrs / CFG.relaxTime)); p.hap += g;
+  return {ok: true, msg: 'You relax at home. (+' + g + ' happiness)'};
+}
+function availableDegrees(p) {
+  return DEGREES.map((d, i) => ({d, i})).filter(x => !p.degrees.includes(x.d.k) && (!x.d.pre || p.degrees.includes(x.d.pre)));
+}
+// Enrollment: buy an enrollment credit (generic), then spend it on any available course.
+// Studying needs the course to be enrolled. A credit is used up when assigned to a course.
+function enrollFee(p) { return courseFee(p.degrees.length); }
+function enrolledCount(p) { return Object.keys(p.courses).length; }
+// You may only hold as many unused credits as there are courses still waiting for one.
+function canBuyEnrollment(p) { return p.credits + enrolledCount(p) < availableDegrees(p).length; }
+function enrollCourse(p, k) {
+  const d = DEGREES.find(x => x.k === k);
+  if (p.courses[k]) return {ok: false, msg: 'Already enrolled in that course.'};
+  if (p.credits < 1) return {ok: false, msg: 'Buy an enrollment first!'};
+  p.credits--; p.courses[k] = true;
+  return {ok: true, msg: 'Enrolled in ' + d.n + '!'};
+}
+function doStudy(p, k) {
+  const d = DEGREES.find(x => x.k === k);
+  if (!p.courses[k]) return {ok: false, msg: 'Not enrolled in that course.'};
+  if (p.time < 1) return {ok: false, msg: 'No time left.'};
+  const hrs = Math.min(CFG.shiftTimeStudy, p.time);
+  p.time -= hrs;
+  p.progress[k] = (p.progress[k] || 0) + hrs / CFG.shiftTimeStudy;
+  if (p.progress[k] >= CFG.classesPerDegree) {
+    p.progress[k] = CFG.classesPerDegree;
+    return {ok: true, degree: d.n, k, msg: 'Congratulations! You earned your ' + d.n + ' degree!'};   // caller plays the diploma, then calls finishDegree
+  }
+  return {ok: true, msg: d.n + ': ' + classesLeft(p, k) + ' to go'};
+}
+function classesLeft(p, k) { return Math.max(0, CFG.classesPerDegree - Math.floor(p.progress[k] || 0)); }
+function finishDegree(p, k) { p.degrees.push(k); delete p.progress[k]; delete p.courses[k]; }
+
+// ---- weekend --------------------------------------------------------------
+// ---- The weekend: one small step per concern, run in order by processWeekend ----
+const loseHap = (p, n) => { p.hap = Math.max(0, p.hap - n); };
+const addPage = (pages, title, text, sound) => pages.push({title, text, sound});
+
+function weekendFlavour(p, pages) {
+  const ev = pick(WEEKENDS);
+  const cost = Math.min(ri(ev.c[0], ev.c[1]), p.cash);
+  p.cash -= cost; p.hap += ev.h;
+  addPage(pages, 'Oh What a Weekend!', ev.t + (cost ? '\n\nYou spent $' + cost + '.' : ''), 'week');
+}
+function weekendInterest(p) {
+  if (p.bank > 0) p.bank += Math.floor(p.bank * CFG.bankInterest);
+  if (p.loan > 0) p.loan += Math.ceil(p.loan * CFG.loanInterest);
+}
+// Eats one week of food. Returns true when some food spoiled (more than the fridge holds).
+function weekendFood(p, pages) {
+  const spoiled = p.food > foodCap(p);
+  p.food = Math.min(p.food, foodCap(p));
+  p.hungry = false;
+  if (p.food > 0) p.food--;
+  else if (!p.ateOut) {
+    p.hungry = true; loseHap(p, CFG.sickHapLoss);
+    addPage(pages, 'Hungry!', 'You had nothing to eat this week. You will be weak next week and lose some time.', 'sad');
+  }
+  p.ateOut = false;
+  return spoiled;
+}
+function weekendSickness(p, pages, spoiled) {
+  const chance = spoiled ? CFG.sickSpoiled : CFG.sickRandom * (p.hap >= CFG.happyEnough ? 0.5 : 1);
+  if (Math.random() >= chance) {
+    if (spoiled) addPage(pages, 'Spoiled!', 'Some of your food went bad before you could eat it.' + (!p.items.fridge ? ' A refrigerator would keep more of it fresh.' : ''), 'no');
+    return;
+  }
+  const bill = Math.round(ri(CFG.doctorFee[0], CFG.doctorFee[1]) * G.eco), paid = Math.min(bill, p.cash);
+  p.cash -= paid;
+  p.sick = ri(CFG.sickTime[0], CFG.sickTime[1]) + (paid < bill ? CFG.clinicWait : 0);
+  loseHap(p, CFG.sickHapLoss);
+  const why = spoiled ? 'The extra food spoiled, and it made you sick.' : 'You came down with the flu.';
+  const fee = paid ? ' The doctor charged $' + paid + (paid < bill ? ' (all you had)' : '') + ' and you will lose '
+                   : ' You could not afford the doctor and waited all day at the free clinic. You will lose ';
+  addPage(pages, spoiled ? 'Food Poisoning!' : 'Under the Weather',
+    why + fee + p.sick + ' time units next week.' + (spoiled && !p.items.fridge ? '\n\nA refrigerator would keep your food fresh.' : ''), 'sad');
+}
+function weekendWear(p, pages) {
+  CLOTH.forEach(c => {
+    if (p.clothes[c.k] > 0 && --p.clothes[c.k] === 0) addPage(pages, 'Worn Out', 'Your ' + c.n.toLowerCase() + ' have worn out!', 'no');
+  });
+  Object.keys(p.items).forEach(k => {     // cheap appliances break
+    if (p.items[k].q === 1 && Math.random() < CFG.breakChance) {
+      loseHap(p, ITEMS[k].hap[1]);
+      addPage(pages, 'Bad News', 'Your cheap ' + ITEMS[k].n + ' broke down and was hauled to the dump!', 'no');
+      delete p.items[k];
+    }
+  });
+}
+function weekendCrime(p, pages) {
+  const risk = p.home === 'security' ? CFG.thiefSecure : CFG.thiefLowCost;
+  if (p.cash >= CFG.thiefMinCash && Math.random() < risk) {
+    const lost = Math.round(p.cash * rnd(0.4, 1));
+    p.cash -= lost;
+    addPage(pages, THEME.paper, THEME.thief + ' lifted your wallet! You lost $' + lost + '.\n(Money in the bank is safe.)', 'steal');
+  } else if (p.home === 'lowcost' && Object.keys(p.items).length && Math.random() < CFG.burglaryChance) {
+    const k = pick(Object.keys(p.items));
+    loseHap(p, ITEMS[k].hap[p.items[k].q]);
+    addPage(pages, 'Burglary!', 'Someone broke into your apartment and took your ' + ITEMS[k].n + '!', 'steal');
+    delete p.items[k];
+  }
+}
+function weekendJob(p, pages) {
+  if (p.job && Math.random() < CFG.layoffChance) {
+    addPage(pages, 'Layoff', 'Business is slow. You were laid off from your job as ' + curJob(p).title + '!', 'sad');
+    p.job = null;
+  }
+}
+function weekendPawn(p, pages) {
+  p.pawned = p.pawned.filter(x => {
+    if (G.week < x.deadline) return true;
+    G.pawnStock.push({k: x.k, q: x.q, price: Math.round(x.paid * CFG.pawnResale), paid: x.paid, shop: false});
+    addPage(pages, 'Pawn Shop', 'You did not redeem your ' + ITEMS[x.k].n + '. The pawn broker sold it.', 'no');
+    return false;
+  });
+}
+function weekendRent(p, pages) {
+  if (G.week >= p.rentDue) {
+    if (!p.grace) {
+      p.grace = true; p.rentDue = G.week + 1;
+      addPage(pages, 'Rent Due!', 'The landlord says your rent is overdue. Pay it at the Rent Office by next week or you will be evicted!', 'no');
+    } else {
+      Object.keys(p.items).forEach(k => delete p.items[k]);
+      p.food = 0; loseHap(p, CFG.evictionHapLoss);
+      p.home = 'lowcost'; p.rentAmt = rentQuote('lowcost'); p.rentDue = G.week + CFG.rentPeriod; p.grace = false;
+      addPage(pages, 'Evicted!', 'You were evicted and your belongings were sold! A charity found you a Low-Cost apartment, first month free.', 'sad');
+    }
+  } else if (G.week >= p.rentDue - 1) {
+    addPage(pages, 'Reminder', 'Your rent is due next week. Pay at the Rent Office!', 'click');
+  }
+}
+function processWeekend(p) {
+  const pages = [];
+  p.loc = p.home;
+  weekendFlavour(p, pages);
+  weekendInterest(p);
+  weekendSickness(p, pages, weekendFood(p, pages));
+  weekendWear(p, pages);
+  weekendCrime(p, pages);
+  weekendJob(p, pages);
+  weekendPawn(p, pages);
+  weekendRent(p, pages);
+  loseHap(p, 1);
+  return pages;
+}
+
+function beginTurn(p) {
+  p.time = Math.max(10, CFG.timePerWeek - (p.hungry ? CFG.hungerPenalty : 0) - (p.sick || 0));
+  p.sick = 0;
+  p.loc = p.home;
+}
+
+// save / restore
+function saveGame() {
+  try { localStorage.setItem('fastlane_save', JSON.stringify(G)); } catch (e) {}
+}
+function hasSave() {
+  try { const g = JSON.parse(localStorage.getItem('fastlane_save')); return !!(g && g.players && g.players.length); } catch (e) { return false; }
+}
+function clearSave() { try { localStorage.removeItem('fastlane_save'); } catch (e) {} }
+function loadGame() {
+  try { G = JSON.parse(localStorage.getItem('fastlane_save')); return !!G; } catch (e) { return false; }
+}
+
+// Rent rules (the Rent Office screen only displays these results).
+function payRent(p) {
+  if (p.rentDue - G.week >= CFG.rentPeriod) return {ok: false, msg: 'You are paid up already.'};
+  if (!pay(p, p.rentAmt)) return {ok: false, msg: "You can't afford that."};
+  p.rentDue += CFG.rentPeriod; p.grace = false;
+  return {ok: true, msg: 'Rent paid through week ' + (p.rentDue - 1) + '.'};
+}
+function askMoreTime(p) {
+  if (p.rentDue > G.week) return {ok: false, msg: 'Your rent is not due yet.'};
+  if (p.grace) return {ok: false, msg: 'No! You have had enough time.'};
+  p.grace = true; p.rentDue = G.week + 1;
+  return {ok: true, msg: 'OK. One more week. No more!'};
+}

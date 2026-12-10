@@ -1,0 +1,18 @@
+# OS / editor
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
+.idea/
+*.swp
+
+# Raw scratch screenshots (curated ones live in docs/screenshots)
+shots/
+
+# Claude Code local settings
+.claude/settings.local.json
+
+# Misc
+node_modules/
+*.log
+*.tmp
