@@ -39,7 +39,13 @@ const CFG = {
   clinicWait: 4,         // extra time lost when you cannot pay the doctor
   sickHapLoss: 3,        // happiness lost to hunger or illness
   happyEnough: 30,       // happiness at which random illness is halved
-  breakChance: 0.025,    // weekly chance a cheap appliance breaks
+  breakSocket: 1 / 51,   // chance per turn an appliance bought at Volt City breaks (only when you hold more than breakMinCash)
+  breakUsed: 1 / 36,     // ...and one bought at Penny's or from the pawn shop
+  breakMinCash: 500,
+  repairShare: [1 / 20, 1 / 4], // a repair costs this share of the price paid
+  repairHapLoss: 1,
+  zmartStockChance: 0.6, // chance each week that Penny's has a given appliance
+  cookHap: 1,            // stove or microwave: happiness at the start of each turn (not both)
   burglaryChance: 0.05,  // weekly chance of a burglary in the low-cost apartment
   layoffChance: 0.025,   // weekly chance of losing your job
   thiefSecure: 0.03,     // pickpocket chance per weekend (secure lofts / low-cost)
@@ -156,8 +162,8 @@ const ITEMS = {
 };
 // Stores: base prices (the weekly price is base * economy * a small random wobble)
 const STORES = {
-  socket: {q:2, stock:[['fridge',928],['freezer',543],['stove',604],['ctv',556],['vcr',352],['stereo',436],['micro',349],['hottub',1330],['computer',1599]]},
-  zmart:  {q:1, stock:[['fridge',780],['stereo',390],['bwtv',135],['encyc',584],['dict',120],['atlas',185]],
+  socket: {q:2, stock:[['fridge',876],['freezer',513],['stove',570],['ctv',525],['vcr',333],['stereo',412],['micro',330],['hottub',1255],['computer',1599]]},
+  zmart:  {q:1, stock:[['fridge',650],['stove',490],['ctv',450],['vcr',250],['bwtv',110],['stereo',450],['micro',220],['encyc',584],['dict',120],['atlas',185]],
            events:[['baseball','Baseball Tickets',55,4],['theatre','Theatre Tickets',36,3]]}
 };
 const FOOD = [[1,58],[2,106],[4,201]];

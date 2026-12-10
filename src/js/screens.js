@@ -562,10 +562,13 @@ function startTurn() {
   if (p.won) { return nextPlayer(); }
   const wiped = beginTurn(p);
   const made = computerIncome(p);
+  cookingHap(p);
+  const repairs = applianceRepairs(p);
   S = {scr: 'board'};
   Snd.week();
   if (wiped) D = {kind: 'card', title: 'Market Crash!', text: p.name + '\n\nThe market crashed and the Bank lost your savings: $' + wiped + ' is gone!', buttons: [{label: 'DONE', fn: () => closeDlg()}]};
   else if (made) D = {kind: 'card', title: 'Computer Pays Off', text: p.name + '\n\nYou made $' + made + ' using your computer! (+' + CFG.computerIncomeHap + ' happiness)', buttons: [{label: 'DONE', fn: () => closeDlg()}]};
+  if (repairs.length) { const shown = D; showPages(repairs, () => { D = shown; }); }
   if (G.turn === 0) saveGame();
 }
 function endWeek() {

@@ -71,13 +71,14 @@ function bestClothes(p) {
   CLOTH.forEach((c, i) => { if (p.clothes[c.k] > 0) b = i; });
   return b;
 }
-function foodCap(p) { return p.items.freezer ? 4 : (p.items.fridge ? 2 : 1); }
+function foodCap(p) { return p.items.fridge ? (p.items.freezer ? 4 : 2) : 1; }   // a freezer only helps alongside a refrigerator
 function comfort(p) { let c = 0; Object.keys(p.items).forEach(k => c += ITEMS[k].hap[p.items[k].q]); return c; }
 
 // ---- prices ---------------------------------------------------------------
 function refreshPrices() {
   Object.keys(STORES).forEach(s => {
     STORES[s].stock.forEach(it => { G.mult[s + it[0]] = rnd(0.92, 1.12); });
+    if (s === 'zmart') { G.zout = {}; STORES[s].stock.forEach(it => { if (!ITEMS[it[0]].edu && !LIBRARY.includes(it[0]) && Math.random() >= CFG.zmartStockChance) G.zout[it[0]] = true; }); }   // appliances turn up at random
     (STORES[s].events || []).forEach(it => { G.mult[s + it[0]] = rnd(0.9, 1.15); });
   });
   CLOTH.forEach(c => { G.mult['qt' + c.k] = rnd(0.92, 1.12); });
@@ -185,7 +186,7 @@ function buyItem(p, store, k, base) {
   const gained = ITEMS[k].hap[q] - (have ? ITEMS[k].hap[have.q] : 0);
   p.hap += gained;
   if (ITEMS[k].edu && !(have)) p.extraEdu += ITEMS[k].edu;
-  p.items[k] = {q, paid: cost + (have ? have.paid : 0)};
+  p.items[k] = {q, paid: cost + (have ? have.paid : 0), last: cost, brk: store === 'socket' ? CFG.breakSocket : CFG.breakUsed};
   return {ok: true, msg: 'You bought ' + (/^[AEIOU]/i.test(ITEMS[k].n) ? 'an ' : 'a ') + ITEMS[k].n + '! (+' + gained + ' happiness)'};
 }
 function buyClothes(p, c) {
@@ -340,22 +341,17 @@ function weekendWear(p, pages) {
   CLOTH.forEach(c => {
     if (p.clothes[c.k] > 0 && --p.clothes[c.k] === 0) addPage(pages, 'Worn Out', 'Your ' + c.n.toLowerCase() + ' have worn out!', 'no');
   });
-  Object.keys(p.items).forEach(k => {     // cheap appliances break
-    if (p.items[k].q === 1 && Math.random() < CFG.breakChance) {
-      loseHap(p, ITEMS[k].hap[1]);
-      addPage(pages, 'Bad News', 'Your cheap ' + ITEMS[k].n + ' broke down and was hauled to the dump!', 'no');
-      delete p.items[k];
-    }
-  });
 }
+// Appliances the burglar leaves alone (like the computer).
+const BURGLAR_PROOF = ['computer', 'fridge', 'freezer', 'stove'];
 function weekendCrime(p, pages) {
   const risk = p.home === 'security' ? CFG.thiefSecure : CFG.thiefLowCost;
   if (p.cash >= CFG.thiefMinCash && Math.random() < risk) {
     const lost = Math.round(p.cash * rnd(0.4, 1));
     p.cash -= lost;
     addPage(pages, THEME.paper, THEME.thief + ' lifted your wallet! You lost $' + lost + '.\n(Money in the bank is safe.)', 'steal');
-  } else if (p.home === 'lowcost' && Object.keys(p.items).some(i => i !== 'computer') && Math.random() < CFG.burglaryChance) {
-    const k = pick(Object.keys(p.items).filter(i => i !== 'computer'));
+  } else if (p.home === 'lowcost' && Object.keys(p.items).some(i => !BURGLAR_PROOF.includes(i)) && Math.random() < CFG.burglaryChance) {
+    const k = pick(Object.keys(p.items).filter(i => !BURGLAR_PROOF.includes(i)));
     loseHap(p, ITEMS[k].hap[p.items[k].q]);
     addPage(pages, 'Burglary!', 'Someone broke into your apartment and took your ' + ITEMS[k].n + '!', 'steal');
     delete p.items[k];
@@ -425,7 +421,7 @@ function processWeekend(p) {
   weekendEvent(p, pages);
   weekendPawn(p, pages);
   weekendRent(p, pages);
-  loseHap(p, 1);
+  if (!p.items.hottub) loseHap(p, 1);   // a hot tub keeps you relaxed
   return pages;
 }
 
@@ -437,6 +433,22 @@ function beginTurn(p) {
   const lost = p.bank; p.bank = 0;
   return lost;
 }
+// At the start of a turn, with more than $500 in cash, each appliance may break: you pay for the repair and lose a little happiness.
+// Returns the pages to show. Appliances in the pawn shop are not in p.items, so they cannot break.
+function applianceRepairs(p) {
+  const pages = [];
+  if (p.cash <= CFG.breakMinCash) return pages;
+  Object.keys(p.items).forEach(k => {
+    const it = p.items[k];
+    if (Math.random() >= (it.brk || (it.q >= 2 ? CFG.breakSocket : CFG.breakUsed))) return;
+    const cost = Math.min(p.cash, Math.round((it.last || it.paid) * rnd(CFG.repairShare[0], CFG.repairShare[1])));
+    p.cash -= cost; loseHap(p, CFG.repairHapLoss);
+    pages.push({title: 'Repairs', text: 'Your ' + ITEMS[k].n + ' broke down. The repair cost $' + cost + ' (-' + CFG.repairHapLoss + ' happiness).', sound: 'no'});
+  });
+  return pages;
+}
+// A stove or a microwave (not both) adds a little happiness at the start of each turn.
+function cookingHap(p) { if (p.items.stove || p.items.micro) p.hap += CFG.cookHap; }
 // A computer sometimes earns a little extra at the start of a turn. Returns the amount, or 0.
 function computerIncome(p) {
   if (!p.items.computer || Math.random() >= CFG.computerIncomeChance) return 0;
@@ -570,21 +582,21 @@ function pawnOffer(it) { return Math.round(it.paid * CFG.pawnOffer); }
 function pawnItem(p, k) {
   const it = p.items[k], off = pawnOffer(it);
   p.cash += off; p.hap = Math.max(0, p.hap - ITEMS[k].hap[it.q]);
-  p.pawned.push({k, q: it.q, paid: it.paid, deadline: G.week + CFG.pawnWeeks, cost: Math.round(it.paid * CFG.pawnRedeem)});
+  p.pawned.push({k, q: it.q, paid: it.paid, last: it.last, brk: it.brk, deadline: G.week + CFG.pawnWeeks, cost: Math.round(it.paid * CFG.pawnRedeem)});
   delete p.items[k];
   return {ok: true, msg: 'Pawned for $' + off + '.'};
 }
 function redeemItem(p, i) {
   const q = p.pawned[i];
   if (!pay(p, q.cost)) return {ok: false, msg: "You can't afford that."};
-  p.items[q.k] = {q: q.q, paid: q.paid}; p.hap += ITEMS[q.k].hap[q.q]; p.pawned.splice(i, 1);
+  p.items[q.k] = {q: q.q, paid: q.paid, last: q.last, brk: q.brk}; p.hap += ITEMS[q.k].hap[q.q]; p.pawned.splice(i, 1);   // redeeming keeps its original breakage chance
   return {ok: true, msg: 'You got it back!'};
 }
 function buyPawned(p, i) {
   const q = G.pawnStock[i], have = p.items[q.k];
   if (have && have.q >= q.q) return {ok: false, msg: 'You already have one.'};
   if (!pay(p, q.price)) return {ok: false, msg: "You can't afford that."};
-  p.items[q.k] = {q: q.q, paid: q.price}; p.hap += ITEMS[q.k].hap[q.q] - (have ? ITEMS[q.k].hap[have.q] : 0);
+  p.items[q.k] = {q: q.q, paid: q.price, last: q.price, brk: CFG.breakUsed}; p.hap += ITEMS[q.k].hap[q.q] - (have ? ITEMS[q.k].hap[have.q] : 0);
   G.pawnStock.splice(i, 1);
   return {ok: true, msg: 'You bought used ' + ITEMS[q.k].n + '.'};
 }

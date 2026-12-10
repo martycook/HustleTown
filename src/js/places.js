@@ -46,6 +46,7 @@ function store(id, title, bg, tbg, tfg, rows, o) {
 PLACE.zmart = p => {
   const def = STORES.zmart, rows = [];
   def.stock.forEach(it => {
+    if (G.zout && G.zout[it[0]]) return;
     const c = price('zmart' + it[0], it[1]);
     rows.push({label: ITEMS[it[0]].n, price: '$' + c, fn: () => buyThen(c, ITEMS[it[0]].n, () => {
       const r = buyItem(p, 'zmart', it[0], it[1]); if (r.ok) Snd.buy(); afterAction(r); })});

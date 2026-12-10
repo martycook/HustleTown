@@ -47,6 +47,7 @@ Tests write results to `<pre id="playout">`; read with `chrome --headless=new --
 
 ## Decisions to keep
 - No text may escape its panel (wrap and the audit test). Titles are already in location tiles, so no hover title.
+- Appliances follow the wiki: wiki prices; Penny's stocks each appliance at random (60%/week); every appliance can break at turn start (only with >$500 cash; 1/51 Volt City, 1/36 Penny's/used; redeeming keeps the original chance); repair costs 1/20-1/4 of the last price paid and -1 happiness, no loss of the item. Stove/microwave: +1 happiness each turn (not both). Freezer only helps with a refrigerator. Hot tub stops the weekly -1 happiness. Burglars skip computer, fridge, freezer, stove. Item happiness on purchase is still the game's own.
 - Titan Burgers follows the wiki: prices, Cook/Clerk/Assistant Manager/Manager jobs, one food and one drink happiness bonus per turn (reset at week end). Dependability not modelled.
 - Eating and enrolling cost no time, but picking a new course needs 1+ hour and takes its first lesson. Hi-Tech U follows the wiki: $50 fee x economy, 6-hour lessons (a full lesson even with less time left), 4 courses at once, +5 happiness on graduating. Dependability and max-experience bonuses are not modelled.
 - Player panel clears last week's messages at week change; no "Player N"/"Time left" text on it.
