@@ -480,17 +480,16 @@ function weekendRent(p, pages) {
     addPage(pages, 'Reminder', 'Your rent is due next week, when the Rent Office opens to everyone.', 'click');
   }
 }
-// Lottery tickets bought last turn are drawn as the next turn starts: one draw per pack.
+// Lottery (wiki): one draw for all tickets held (10 per pack). Roll 0-500; win if roll < tickets.
+// Prize: roll <= tickets/20 -> $5000, <= tickets/5 -> $500, else $200. A loss is not reported.
 function weekendLottery(p, pages) {
   if (!p.tickets) return;
-  let win = 0;
-  for (let i = 0; i < p.tickets; i++) {
-    const x = Math.random();
-    if (x < 0.005) { win += 1000; p.hap += 10; } else if (x < 0.035) { win += 100; p.hap += 5; } else if (x < 0.135) win += 15;   // big and medium prizes cheer you up
-  }
-  const n = p.tickets; p.tickets = 0;
+  const n = p.tickets * 10; p.tickets = 0;
+  const roll = Math.floor(Math.random() * 501);
+  if (roll >= n) return;
+  const win = roll <= n / 20 ? 5000 : roll <= n / 5 ? 500 : 200;
   p.cash += win;
-  addPage(pages, 'Lottery', win ? 'Your ' + n + (n > 1 ? ' packs of tickets' : ' pack of tickets') + ' won $' + win + '!' : 'None of your lottery tickets won this time.', win ? 'win' : 'no');
+  addPage(pages, 'Lottery', 'You won $' + win + ' in the lottery!', 'win');
 }
 function processWeekend(p) {
   const pages = [];
