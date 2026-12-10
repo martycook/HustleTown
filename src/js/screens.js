@@ -271,10 +271,10 @@ SCR.difficulty = () => {
   smith(PX + 36, PY + 30, 2);
   T('Would you like', PX + 74, PY + 16, K.yel); T(THEME.rival + ' to:', PX + 74, PY + 27, K.yel);
   [['take it easy?', 'easy'], ['play fair?', 'fair'], ['go for broke?', 'broke']].forEach((b, i) =>
-    BTN(PX + 68, PY + 48 + i * 24, 108, 18, b[0], () => { SETUP.diff = b[1]; G.jones = newJones(b[1]); goalsFor(G.players.length); }, {c: K.red, fg: K.blk}));
+    BTN(PX + 68, PY + 48 + i * 24, 108, 18, b[0], () => { SETUP.diff = b[1]; G.jones = newJones(b[1]); beginPlay(); }, {c: K.red, fg: K.blk}));
 };
 
-// Setup order: for each player (avatar -> goals), then challenge the rival? -> difficulty -> rival's goals -> play
+// Setup order: for each player (avatar -> goals), then challenge the rival? -> difficulty (sets the rival's goals) -> play
 function startGame() {
   newGame([], false);                          // players join the game one at a time
   G.setup = true;                              // setup in progress: the menu bar shows only Game and Options

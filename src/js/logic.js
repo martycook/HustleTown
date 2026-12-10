@@ -160,13 +160,30 @@ function makeNews() {
 
 // ---- Smith (the AI rival) ---------------------------------------------------
 function newJones(diff) {
-  const g = {w: CFG.goalDefault, h: CFG.goalDefault, e: CFG.goalDefault, c: CFG.goalDefault};   // adjustable on his goals screen
-  return {goal: g, prog: {w: 2, h: 0, e: 0, c: 0}, diff: diff || 'fair', loc: 'lowcost', won: false, wonWeek: 0, skill: rnd(0.86, 1.14)};   // skill: each game he is a little better or worse
+  return {goal: jonesGoals(diff), prog: {w: 2, h: 0, e: 0, c: 0}, diff: diff || 'fair', loc: 'lowcost', won: false, wonWeek: 0, skill: rnd(0.86, 1.14)};   // skill: each game he is a little better or worse
+}
+// Per the wiki: his total is the human's total +40 (take it easy), +0 (play fair) or -40 (go for broke), spread semi-randomly over the
+// four goals (each 10-100, steps of 5), with his Wealth goal kept within 10 of the human's.
+function jonesGoals(diff) {
+  const hs = G.players.length ? G.players : [{goal: {w: CFG.goalDefault, h: CFG.goalDefault, e: CFG.goalDefault, c: CFG.goalDefault}}];
+  const avg = k => hs.reduce((a, q) => a + q.goal[k], 0) / hs.length;
+  const snap = v => clamp(Math.round(v / 5) * 5, 10, 100);
+  const total = clamp(Math.round((avg('w') + avg('h') + avg('e') + avg('c') + {easy: 40, fair: 0, broke: -40}[diff || 'fair']) / 5) * 5, 40, 400);
+  const w = clamp(snap(avg('w') + 5 * ri(-2, 2)), Math.max(10, total - 300), Math.min(100, total - 30));   // leave the other three a legal share
+  const rest = ['h', 'e', 'c'], g = {w};
+  let left = total - w;                                  // points still to hand out among Happiness, Education, Career
+  rest.forEach((k, i) => {
+    const n = rest.length - i - 1;                       // goals still to come after this one
+    const lo = Math.max(10, left - 100 * n), hi = Math.min(100, left - 10 * n);
+    g[k] = n === 0 ? clamp(snap(left), 10, 100) : clamp(snap(left / (n + 1) + 5 * ri(-4, 4)), lo, hi);
+    left -= g[k];
+  });
+  return g;
 }
 function jonesWeek() {
   const j = G.jones;
   if (!j || j.won) return;
-  const rate = {easy: 3.9, fair: 5.6, broke: 7.4}[j.diff] * (j.skill || 1);
+  const rate = 5.6 * (j.skill || 1);   // the same pace at every difficulty; the difficulty is in his goal points
   const ks = ['w', 'h', 'e', 'c'];
   let need = 0;
   ks.forEach(k => { if (j.prog[k] < j.goal[k]) need += j.goal[k]; });
