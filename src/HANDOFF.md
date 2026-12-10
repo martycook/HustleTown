@@ -55,4 +55,4 @@ Tests write results to `<pre id="playout">`; read with `chrome --headless=new --
 ## Known gaps and ideas
 - Done: 20 random weekly headlines (`HEADLINES`, never the same twice in a row, `pickHeadline`), a final "Weekend Recap" card (`weekendRecap`, cash/net worth/happiness/interest/sick/rent; `#debug=recap`), and doctor/clinic flavour lines (`DOCTOR_LINES`, `CLINIC_LINES`). The weekend card holds about 8 short lines, so keep new text brief.
 - Bank, broker and pawn rules now live in `logic.js` (`bankDeposit`, `applyLoan`, `buyShare`, `pawnItem`, `redeemItem`, `buyPawned`, ...), with their numbers in `CFG`; `places.js` only displays the results.
-- No module system (plain globals) by choice.
+- No module system (plain globals, plain `<script>` tags, no build step). Goal: the game launches by opening `index.html` in any browser with no web server. ES modules and `fetch` of local files are blocked on `file://`, so do not introduce them.
