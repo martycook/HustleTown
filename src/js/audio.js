@@ -4,7 +4,7 @@
 // ---------------------------------------------------------------------------
 const Snd = (() => {
   let ac = null, master = null, musicOn = true, sfxOn = true, started = false;
-  let musicVol = 0.7, sfxVol = 0.7;                    // 0..1, set from the Options screen
+  let musicVol = 0.5, sfxVol = 0.5;                    // 0..1, set from the Options screen
   try { const o = JSON.parse(localStorage.getItem('fastlane_opts')); if (o) { musicVol = o.m; sfxVol = o.s; } } catch (e) {}
   function saveOpts() { try { localStorage.setItem('fastlane_opts', JSON.stringify({m: musicVol, s: sfxVol})); } catch (e) {} }
   const BOOST_MUSIC = 2.6, BOOST_SFX = 2.5;            // overall loudness; the limiter on master stops clipping

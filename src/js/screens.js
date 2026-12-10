@@ -420,12 +420,15 @@ SCR.game = () => {
 };
 
 // ---- options: music and sound-effect volume ------------------------------
+// One preview blip a moment after the slider stops moving (a blip per step while dragging sounded like noise).
+let SFX_PREVIEW = null;
+function previewSfx() { clearTimeout(SFX_PREVIEW); SFX_PREVIEW = setTimeout(() => Snd.coin(), 180); }
 SCR.options = () => {
   S.noClock = !G;
   drawBoard(); panel('#6c88e0');
   box(PX, PY, PW, 18, K.lblu);
   T('OPTIONS', PX + PW / 2, PY + 6, K.dblu, {align: 'c'});
-  const sliders = [['Music Volume', () => Snd.musicVol, v => Snd.setMusicVol(v)], ['Sound Effects Volume', () => Snd.sfxVol, v => { const o = Snd.sfxVol; Snd.setSfxVol(v); if (Math.round(o * 20) !== Math.round(v * 20)) Snd.coin(); }]];
+  const sliders = [['Music Volume', () => Snd.musicVol, v => Snd.setMusicVol(v)], ['Sound Effects Volume', () => Snd.sfxVol, v => { const o = Snd.sfxVol; Snd.setSfxVol(v); if (Math.round(o * 20) !== Math.round(v * 20)) previewSfx(); }]];
   const x0 = PX + 16, w = PW - 32;
   sliders.forEach((sl, i) => {
     const y = PY + 34 + i * 40, v = sl[1]();
