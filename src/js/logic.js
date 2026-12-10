@@ -16,7 +16,7 @@ function newPlayer(id, ch) {
     goal: {w: 50, h: 50, e: 50, c: 50},
     hap: 0, items: {}, pawned: [],
     food: 0, ateOut: false, foodHap: false, drinkHap: false, freshHap: false, lotHap: false, tickets: 0, tix: {}, hungry: false, sick: 0,
-    clothes: {casual: 8, dress: 0, business: 0},
+    clothes: {casual: 6, dress: 0, business: 0},
     degrees: [], credits: 0, courses: {}, progress: {},
     job: null, exp: 0, dep: 0, refused: {},
     home: 'lowcost', rentAmt: CFG.startRent, rentDue: CFG.startRentDue, grace: false,
@@ -202,8 +202,8 @@ function buyItem(p, store, k, base) {
 function buyClothes(p, c, shop) {
   const z = shop === 'zmart', cost = z ? price('zmart' + c.k, ZCLOTH[c.k]) : price('qt' + c.k, c.base);
   if (!pay(p, cost)) return {ok: false, msg: "You can't afford that."};
-  const hap = z ? (p.clothes[c.k] > 0 ? 0 : 1) : c.hap;   // Penny's: +1 only when you own none of that kind
-  p.clothes[c.k] = c.dur;
+  const hap = z ? 0 : c.hap;   // only Snazzy gives happiness, on every purchase
+  p.clothes[c.k] += z ? ZDUR : c.dur;   // weeks add up with each purchase
   let m = 'You bought ' + c.n.toLowerCase() + '.';
   if (hap) { p.hap += hap; m += ' (+' + hap + ' happiness)'; }   // every purchase at Snazzy counts
   return {ok: true, msg: m};
@@ -400,6 +400,7 @@ function doctorVisit(p) {
 function weekendWear(p, pages) {
   CLOTH.forEach(c => {
     if (p.clothes[c.k] > 0 && --p.clothes[c.k] === 0) addPage(pages, 'Worn Out', 'Your ' + c.n.toLowerCase() + ' have worn out!', 'no');
+    else if (p.clothes[c.k] === 1) addPage(pages, 'Clothes Notice', 'Your ' + c.n.toLowerCase() + ' have only 1 week left. Buy new ones soon.', 'no');
   });
 }
 // Durables Wild Willy cannot steal.

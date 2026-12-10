@@ -124,8 +124,9 @@ const EMP = {
   zmart:   {name:'Discount Store',   jobs:[['Clerk',5,[],{exp:10,cloth:0}],['Assistant Manager',7,[],{exp:20,cloth:1}],['Manager',8,['jr'],{exp:30,cloth:2}]]},
   // Titan Burgers jobs follow the wiki: wage, shifts of experience, degrees and uniform (dependability needed equals the experience needed).
   monolith:{name:'Burger Joint',     jobs:[['Cook',5,[],{exp:0,cloth:0}],['Clerk',6,[],{exp:10,cloth:0}],['Assistant Manager',7,[],{exp:20,cloth:0}],['Manager',8,['jr'],{exp:30,cloth:1}]]},
-  qt:      {name:'Clothing Store',   jobs:[['Salesperson',7],['Assistant Manager',9,['jr']],['Manager',12,['bus']]]},
-  socket:  {name:'Appliance Store',  jobs:[['Salesperson',5],['Electronics Repair',11,['etech']],['Manager',14,['jr','etech']]]},
+  // Snazzy Threads and Volt City jobs follow the wiki's wages and uniforms (shifts of experience are not on the wiki's Uniform page, so they keep the old formula's values).
+  qt:      {name:'Clothing Store',   jobs:[['Janitor',6,[],{exp:0,cloth:0}],['Salesperson',8,[],{exp:4,cloth:1}],['Assistant Manager',9,['jr'],{exp:5,cloth:2}],['Manager',12,['bus'],{exp:7,cloth:2}]]},
+  socket:  {name:'Appliance Store',  jobs:[['Clerk',6,[],{exp:0,cloth:0}],['Salesperson',7,[],{exp:3,cloth:1}],['Electronics Repairman',11,['etech'],{exp:6,cloth:0}],['Manager',14,['jr','etech'],{exp:9,cloth:2}]]},
   hitech:  {name:'University',       jobs:[['Janitor',5,[],{exp:10,cloth:0}],['Teacher',11,['acad'],{exp:40,cloth:1}],['Professor',20,['research'],{exp:50,cloth:1}]]},
   // Factory jobs follow the wiki: wage, shifts of experience, degrees and uniform (cloth 0 casual, 1 dress, 2 business suit).
   factory: {name:'Factory',          jobs:[['Janitor',7,[],{exp:10,cloth:0}],['Assembly Worker',8,['trade'],{exp:30,cloth:0}],['Secretary',9,['jr'],{exp:40,cloth:1}],["Machinist's Helper",10,['preeng'],{exp:40,cloth:0}],['Executive Secretary',18,['bus'],{exp:50,cloth:2}],['Machinist',19,['eng'],{exp:50,cloth:0}],['Department Manager',22,['jr','eng'],{exp:60,cloth:2}],['Engineer',23,['jr','eng'],{exp:60,cloth:2}],['General Manager',25,['bus','eng'],{exp:70,cloth:2}]]},
@@ -140,11 +141,12 @@ const EMP_ORDER = ['zmart','monolith','qt','socket','hitech','factory','bank','m
 const EMP_LABEL = {zmart:"Penny's Discount",monolith:'Titan Burgers',qt:'Snazzy Threads',socket:'Volt City',hitech:'Hi-Tech University',factory:'Factory',bank:'Bank',market:"Black's Market",rent:'Rent Office'};
 
 const ZCLOTH = {casual: 35, dress: 90};   // Penny's prices for clothes (wiki); no business suit there
+const ZDUR = 9;   // Penny's clothes last 9 weeks (wiki)
 const CLOTH_NAMES = ['casual','dress','business'];
 const CLOTH = [
-  {k:'casual',  n:'Casual Clothes', base:73,  dur:12, hap:0},
-  {k:'dress',   n:'Dress Clothes',  base:125, dur:16, hap:1},
-  {k:'business',n:'Business Suit',  base:295, dur:20, hap:2}
+  {k:'casual',  n:'Casual Clothes', base:73,  dur:11, hap:0},
+  {k:'dress',   n:'Dress Clothes',  base:125, dur:13, hap:1},
+  {k:'business',n:'Business Suit',  base:295, dur:13, hap:2}
 ];
 
 // What a job needs: clothes level, shifts worked, and the specific degrees (degs).
