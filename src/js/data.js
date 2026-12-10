@@ -93,7 +93,8 @@ const EMP = {
   qt:      {name:'Clothing Store',   jobs:[['Salesperson',7],['Assistant Manager',9,['jr']],['Manager',12,['bus']]]},
   socket:  {name:'Appliance Store',  jobs:[['Salesperson',5],['Electronics Repair',11,['etech']],['Manager',14,['jr','etech']]]},
   hitech:  {name:'University',       jobs:[['Janitor',5],["Teacher's Aide",8],['Teacher',14,['acad']],['Professor',19,['research']]]},
-  factory: {name:'Factory',          jobs:[['Janitor',7],['Assembly Worker',8,['trade']],['Secretary',9,['jr']],["Machinist's Helper",10,['preeng']],['Executive Secretary',19,['bus']],['Machinist',20,['eng']],['Department Manager',23,['jr','eng']],['Engineer',24,['jr','eng']],['General Manager',26,['bus','eng']]]},
+  // Factory jobs follow the wiki: wage, shifts of experience, degrees and uniform (cloth 0 casual, 1 dress, 2 business suit).
+  factory: {name:'Factory',          jobs:[['Janitor',7,[],{exp:10,cloth:0}],['Assembly Worker',8,['trade'],{exp:30,cloth:0}],['Secretary',9,['jr'],{exp:40,cloth:1}],["Machinist's Helper",10,['preeng'],{exp:40,cloth:0}],['Executive Secretary',18,['bus'],{exp:50,cloth:2}],['Machinist',19,['eng'],{exp:50,cloth:0}],['Department Manager',22,['jr','eng'],{exp:60,cloth:2}],['Engineer',23,['jr','eng'],{exp:60,cloth:2}],['General Manager',25,['bus','eng'],{exp:70,cloth:2}]]},
   bank:    {name:'Bank',             jobs:[['Janitor',6],['Teller',10,['jr']],['Assistant Manager',14,['bus']],['Manager',20,['bus']],['Investment Broker',23,['bus','acad']]]},
   market:  {name:"Brown's Market",   jobs:[['Stock Clerk',5],['Checker',6],['Butcher',9,['trade']],['Manager',13,['jr']]]},
   // Rent Office jobs follow the wiki: casual clothes, and the Groundskeeper still needs 10 shifts of experience (4th item overrides jobReq).

@@ -59,7 +59,7 @@ function pts(p) {
     w: clamp(Math.round(netWorth(p) / 100), 0, 100),
     h: clamp(Math.round(p.hap), 0, 100),
     e: clamp(Math.round(EDU_BASE + p.degrees.length * EDU_PER_DEGREE + p.extraEdu), 0, 100),
-    c: job ? clamp(Math.round(job.wage * 100 / 26), 0, 100) : 0
+    c: job ? clamp(Math.round(job.wage * 100 / 25), 0, 100) : 0
   };
 }
 function goalsMet(p) {

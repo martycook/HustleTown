@@ -7,7 +7,7 @@ Renamed brands (see `THEME`, `LOCS`, `EMP_LABEL` in `js/data.js`): Smith is the 
 
 ## Game summary
 - 1-4 hot-seat human players plus an optional AI rival (Smith). Each player has 60 time units a week.
-- Four goals per player, each 10-100 (total 40-400, default 50 each): net worth (w), happiness (h), education (e, 1 + 9 per degree, so all 11 degrees make 100), career (c, wage*100/26).
+- Four goals per player, each 10-100 (total 40-400, default 50 each): net worth (w), happiness (h), education (e, 1 + 9 per degree, so all 11 degrees make 100), career (c, wage*100/25).
 - Smith's progress is rate-based (`jonesWeek` in `logic.js`), not simulated. Difficulty rates: easy 3.9, fair 5.6, broke 7.4 (scaled down when education moved to 11 degrees), times a per-game `skill` of 0.86-1.14.
 - Weekend: flavour event, interest, food and spoilage, sickness, clothes wear, appliance breakage, pickpocket/burglary, layoff, pawn deadlines, rent and eviction.
 
