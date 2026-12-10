@@ -16,7 +16,10 @@ const CFG = {
   timePerWeek: 60,       // time units per week
   stepCost: 2,           // time units per street step
   shiftTime: 6,          // a work shift
-  shiftTimeStudy: 5,     // a study session
+  shiftTimeStudy: 6,     // a lesson takes 6 hours, even if fewer remain
+  maxCourses: 4,         // courses you may be enrolled in at once
+  enrollBase: 50,        // enrollment fee per course (scaled by the economy)
+  gradHap: 5,            // happiness for graduating
   relaxTime: 6,
   goalDefault: 50,       // each goal starts here (each goal is 10-100, so a player's total runs 40-400)
   startCash: 200,
@@ -101,7 +104,7 @@ const EMP = {
   monolith:{name:'Burger Joint',     jobs:[['Fry Cook',4],['Cashier',5],['Assistant Manager',7],['Manager',9,['jr']]]},
   qt:      {name:'Clothing Store',   jobs:[['Salesperson',7],['Assistant Manager',9,['jr']],['Manager',12,['bus']]]},
   socket:  {name:'Appliance Store',  jobs:[['Salesperson',5],['Electronics Repair',11,['etech']],['Manager',14,['jr','etech']]]},
-  hitech:  {name:'University',       jobs:[['Janitor',5],["Teacher's Aide",8],['Teacher',14,['acad']],['Professor',19,['research']]]},
+  hitech:  {name:'University',       jobs:[['Janitor',5,[],{exp:10,cloth:0}],['Teacher',11,['acad'],{exp:40,cloth:1}],['Professor',20,['research'],{exp:50,cloth:1}]]},
   // Factory jobs follow the wiki: wage, shifts of experience, degrees and uniform (cloth 0 casual, 1 dress, 2 business suit).
   factory: {name:'Factory',          jobs:[['Janitor',7,[],{exp:10,cloth:0}],['Assembly Worker',8,['trade'],{exp:30,cloth:0}],['Secretary',9,['jr'],{exp:40,cloth:1}],["Machinist's Helper",10,['preeng'],{exp:40,cloth:0}],['Executive Secretary',18,['bus'],{exp:50,cloth:2}],['Machinist',19,['eng'],{exp:50,cloth:0}],['Department Manager',22,['jr','eng'],{exp:60,cloth:2}],['Engineer',23,['jr','eng'],{exp:60,cloth:2}],['General Manager',25,['bus','eng'],{exp:70,cloth:2}]]},
   // Bank jobs follow the wiki: wage, shifts of experience, degrees and uniform (dependability is not modelled).

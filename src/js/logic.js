@@ -88,7 +88,7 @@ function refreshPrices() {
 }
 function price(key, base) { return Math.max(1, Math.round(base * G.eco * (G.mult[key] || 1))); }
 function rentQuote(k) { return Math.round((k === 'security' ? 540 : 380) * G.eco * (G.mult['rent' + k] || 1)); }
-function courseFee(i) { return Math.round((65 + i * 12) * G.eco * (G.mult.fee || 1)); }
+function courseFee() { return Math.round(CFG.enrollBase * G.eco); }
 
 function updateEconomy() {
   // monthly economy shift
@@ -250,7 +250,7 @@ function availableDegrees(p) {
 }
 // Enrollment: buy an enrollment credit (generic), then spend it on any available course.
 // Studying needs the course to be enrolled. A credit is used up when assigned to a course.
-function enrollFee(p) { return courseFee(p.degrees.length); }
+function enrollFee(p) { return courseFee(); }
 function enrolledCount(p) { return Object.keys(p.courses).length; }
 // You may only hold as many unused credits as there are courses still waiting for one.
 function canBuyEnrollment(p) { return p.credits + enrolledCount(p) < availableDegrees(p).length; }
@@ -258,6 +258,8 @@ function enrollCourse(p, k) {
   const d = DEGREES.find(x => x.k === k);
   if (p.courses[k]) return {ok: false, msg: 'Already enrolled in that course.'};
   if (p.credits < 1) return {ok: false, msg: 'Buy an enrollment first!'};
+  if (enrolledCount(p) >= CFG.maxCourses) return {ok: false, msg: 'You can only take ' + CFG.maxCourses + ' courses at once.'};
+  if (p.time < 1) return {ok: false, msg: 'No time left to start a course.'};
   p.credits--; p.courses[k] = true;
   return {ok: true, msg: 'Enrolled in ' + d.n + '!'};
 }
@@ -265,9 +267,8 @@ function doStudy(p, k) {
   const d = DEGREES.find(x => x.k === k);
   if (!p.courses[k]) return {ok: false, msg: 'Not enrolled in that course.'};
   if (p.time < 1) return {ok: false, msg: 'No time left.'};
-  const hrs = Math.min(CFG.shiftTimeStudy, p.time);
-  p.time -= hrs;
-  p.progress[k] = (p.progress[k] || 0) + hrs / CFG.shiftTimeStudy;
+  p.time = Math.max(0, p.time - CFG.shiftTimeStudy);   // a whole lesson, even with under 6 hours left
+  p.progress[k] = (p.progress[k] || 0) + 1;
   const need = classesNeeded(p);
   if (p.progress[k] >= need) {
     p.progress[k] = need;
@@ -282,7 +283,7 @@ function classesNeeded(p) {
   return CFG.classesPerDegree - (p.items.computer ? CFG.computerClassCut : 0) - (hasLibrary(p) ? CFG.libraryClassCut : 0);
 }
 function classesLeft(p, k) { return Math.max(0, classesNeeded(p) - Math.floor(p.progress[k] || 0)); }
-function finishDegree(p, k) { p.degrees.push(k); delete p.progress[k]; delete p.courses[k]; }
+function finishDegree(p, k) { p.hap += CFG.gradHap; p.degrees.push(k); delete p.progress[k]; delete p.courses[k]; }
 
 // ---- weekend --------------------------------------------------------------
 // ---- The weekend: one small step per concern, run in order by processWeekend ----

@@ -59,7 +59,7 @@ function demoPlan(p) {
         afterAction(enrollCourse(p, availableDegrees(p)[0].d.k));
         return;
       }
-      if (p.time < CFG.shiftTimeStudy) return;
+      if (p.time < 1) return;
       const r = doStudy(p, k);
       if (r.degree) startDiploma(k, DEGREES.find(d => d.k === k).n); else afterAction(r);
     }, 40);

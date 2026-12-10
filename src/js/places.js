@@ -313,7 +313,10 @@ PLACE.hitech = p => {
     T(a.d.n, x + 4, y + 2, en ? K.wht : K.g1);
     if (en) T(String(classesLeft(p, k)), x + w - 4, y + 2, K.yel, {align: 'r'});   // classes still to go (only once enrolled)
     hot(x, y, w, 11, () => {
-      if (!en) { const r = enrollCourse(p, k); if (r.ok) Snd.buy(); return afterAction(r); }
+      if (!en) {   // choosing a new course spends an enrollment and takes the first lesson
+        const e = enrollCourse(p, k); if (!e.ok) return afterAction(e);
+        Snd.buy();
+      }
       const r = doStudy(p, k);
       if (r.degree) startDiploma(k, a.d.n);
       else { if (r.ok) Snd.study(); afterAction(r); }
