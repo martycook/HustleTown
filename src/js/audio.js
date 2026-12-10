@@ -7,6 +7,7 @@ const Snd = (() => {
   let musicVol = 0.7, sfxVol = 0.7;                    // 0..1, set from the Options screen
   try { const o = JSON.parse(localStorage.getItem('fastlane_opts')); if (o) { musicVol = o.m; sfxVol = o.s; } } catch (e) {}
   function saveOpts() { try { localStorage.setItem('fastlane_opts', JSON.stringify({m: musicVol, s: sfxVol})); } catch (e) {} }
+  const BOOST_MUSIC = 2.6, BOOST_SFX = 2.5;            // overall loudness; the limiter on master stops clipping
   const NOTE = {C:0, D:2, E:4, F:5, G:7, A:9, B:11};
   function freq(tok) {
     const m = /^([A-G])(#?)(\d)$/.exec(tok);
@@ -28,7 +29,7 @@ const Snd = (() => {
     o.connect(g); g.connect(master);
     o.start(t); o.stop(t + dur + 0.02);
   }
-  function sfx(f, d, type, v, w, s) { if (sfxOn) tone(f, d, type, v == null ? 0.07 : v, w, s, sfxVol * 1.4); }
+  function sfx(f, d, type, v, w, s) { if (sfxOn) tone(f, d, type, v == null ? 0.07 : v, w, s, sfxVol * 1.4 * BOOST_SFX); }
 
   // ---- music: two 4-bar sections, C Am F G ----
   const A = ['E5 G5 C6 G5 E5 G5 C6 _', 'E5 A5 C6 A5 E5 A5 C6 _', 'F5 A5 C6 A5 F5 A5 F5 _', 'G5 B5 D6 B5 G5 B5 D6 _'];
@@ -44,12 +45,12 @@ const Snd = (() => {
       if (musicOn) {
         const i = step % LEAD.length, bar = Math.floor(i / 8), pos = i % 8;
         const l = freq(LEAD[i]);
-        if (l) tone(l, SD * 0.9, 'square', 0.018, nextT - ac.currentTime, 0, musicVol * 1.4);
+        if (l) tone(l, SD * 0.9, 'square', 0.018, nextT - ac.currentTime, 0, musicVol * 1.4 * BOOST_MUSIC);
         if (pos % 2 === 0) {
           const b = BASS[bar][pos === 4 ? 1 : 0];
-          tone(freq(b), SD * 1.8, 'triangle', 0.06, nextT - ac.currentTime, 0, musicVol * 1.4);
+          tone(freq(b), SD * 1.8, 'triangle', 0.06, nextT - ac.currentTime, 0, musicVol * 1.4 * BOOST_MUSIC);
         }
-        if (pos === 0 || pos === 4) tone(110, 0.05, 'sawtooth', 0.01, nextT - ac.currentTime, 0, musicVol * 1.4);
+        if (pos === 0 || pos === 4) tone(110, 0.05, 'sawtooth', 0.01, nextT - ac.currentTime, 0, musicVol * 1.4 * BOOST_MUSIC);
       }
       nextT += SD; step++;
     }
@@ -60,7 +61,10 @@ const Snd = (() => {
       started = true;
       try {
         ac = new (window.AudioContext || window.webkitAudioContext)();
-        master = ac.createGain(); master.gain.value = 0.9; master.connect(ac.destination);
+        master = ac.createGain(); master.gain.value = 0.9;
+        const lim = ac.createDynamicsCompressor();      // acts as a limiter so loud notes stacking up do not clip
+        lim.threshold.value = -8; lim.knee.value = 6; lim.ratio.value = 12; lim.attack.value = 0.003; lim.release.value = 0.15;
+        master.connect(lim); lim.connect(ac.destination);
         timer = setInterval(sched, 60);
       } catch (e) { ac = null; }
     },
