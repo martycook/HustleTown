@@ -273,6 +273,7 @@ function doRelax(p) {
   const hrs = Math.min(CFG.relaxTime, p.time);
   p.time -= hrs;
   const g = p.relaxHap ? 0 : 2; p.relaxHap = true; p.hap += g;   // only the first relaxation each turn adds happiness
+  p.relax = Math.min(CFG.relaxMax, (p.relax == null ? CFG.relaxStart : p.relax) + CFG.relaxGain);
   return {ok: true, msg: 'You relax at home.' + (g ? ' (+' + g + ' happiness)' : '')};
 }
 function hasDegrees(p, degs) { return degs.every(k => p.degrees.includes(k)); }
@@ -374,19 +375,27 @@ function weekendWear(p, pages) {
   });
 }
 // Appliances the burglar leaves alone (like the computer).
-const BURGLAR_PROOF = ['computer', 'fridge', 'freezer', 'stove'];
+const BURGLAR_PROOF = ['computer', 'fridge', 'freezer', 'stove', 'encyc', 'dict', 'atlas'];
 function weekendCrime(p, pages) {
   const risk = p.home === 'security' ? CFG.thiefSecure : CFG.thiefLowCost;
   if (p.cash >= CFG.thiefMinCash && Math.random() < risk) {
     const lost = Math.round(p.cash * rnd(0.4, 1));
     p.cash -= lost;
     addPage(pages, THEME.paper, THEME.thief + ' lifted your wallet! You lost $' + lost + '.\n(Money in the bank is safe.)', 'steal');
-  } else if (p.home === 'lowcost' && Object.keys(p.items).some(i => !BURGLAR_PROOF.includes(i)) && Math.random() < CFG.burglaryChance) {
-    const k = pick(Object.keys(p.items).filter(i => !BURGLAR_PROOF.includes(i)));
-    loseHap(p, CFG.burglaryHapLoss);
-    addPage(pages, 'Burglary!', 'Someone broke into your apartment and took your ' + ITEMS[k].n + '!', 'steal');
-    delete p.items[k];
   }
+}
+// Wild Willy burgles the Low-Cost Housing at the start of a turn: chance 1/(relaxation+1), then each durable type has a 25% chance of going.
+function apartmentRobbery(p) {
+  const pages = [];
+  if (p.home !== 'lowcost') return pages;
+  const own = Object.keys(p.items).filter(i => !BURGLAR_PROOF.includes(i));
+  if (!own.length || Math.random() >= 1 / ((p.relax == null ? CFG.relaxStart : p.relax) + 1)) return pages;
+  const stolen = own.filter(() => Math.random() < CFG.burglaryItemChance);
+  if (!stolen.length) return pages;
+  stolen.forEach(k => delete p.items[k]);
+  loseHap(p, CFG.burglaryHapLoss);
+  pages.push({title: 'Burglary!', text: THEME.thief + ' broke into your apartment and took your ' + stolen.map(k => ITEMS[k].n).join(', ') + '! (-' + CFG.burglaryHapLoss + ' happiness)', sound: 'steal'});
+  return pages;
 }
 // Dependability fades every week; let it sink too far and you are fired.
 function weekendJob(p, pages) {
@@ -476,6 +485,7 @@ function beginTurn(p) {
   p.time = Math.max(10, CFG.timePerWeek - (p.hungry ? CFG.hungerPenalty : 0) - (p.sick || 0) - (p.timeLoss || 0));
   p.sick = 0; p.timeLoss = 0; p.weekShifts = 0; p.refused = {}; p.raiseTried = false; p.dep = p.dep || 0;
   p.loc = p.home;
+  p.relax = Math.max(CFG.relaxMin, (p.relax == null ? CFG.relaxStart : p.relax) - CFG.relaxDecay);
   if (G.crashWeek !== G.week || !p.bank) return 0;
   const lost = p.bank; p.bank = 0;
   return lost;
@@ -597,7 +607,7 @@ function bankMugging(p, place) {
   if (G.week < CFG.willyFromWeek || p.cash <= 0 || Math.random() >= (place === 'market' ? CFG.willyMarketChance : CFG.willyChance)) return null;
   const lost = p.cash;
   p.cash = 0; loseHap(p, CFG.willyHapLoss);
-  return THEME.thief + ' was waiting outside the Bank! You lost $' + lost + ' and ' + CFG.willyHapLoss + ' happiness.';
+  return THEME.thief + ' was waiting outside the ' + (place === 'market' ? "Black's Market" : 'Bank') + '! You lost $' + lost + ' and ' + CFG.willyHapLoss + ' happiness.';
 }
 
 // A market crash (rarer when the economy is strong) wipes out savings and slashes stock prices. Run once a week.

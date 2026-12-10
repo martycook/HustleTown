@@ -48,7 +48,8 @@ const CFG = {
   repairHapLoss: 1,
   zmartStockChance: 0.6, // chance each week that Penny's has a given appliance
   cookHap: 1,            // stove or microwave: happiness at the start of each turn (not both)
-  burglaryChance: 0.05,  // weekly chance of a burglary in the low-cost apartment
+  burglaryItemChance: 1 / 4, // once a burglary triggers, each type of durable you own is stolen with this chance
+  relaxMin: 10, relaxMax: 50, relaxStart: 30, relaxGain: 4, relaxDecay: 2, // Relaxation stat: burglary chance is 1/(relaxation+1)
   fireHapLoss: 5,        // happiness lost when you lose your job
   depDecay: 1,           // dependability lost each week
   depSlack: 5,           // you are fired when dependability falls this far below the job's requirement (plus 1 per degree)
