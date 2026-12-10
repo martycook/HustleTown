@@ -41,7 +41,7 @@ Open `index.html#<name>`:
 Tests write results to `<pre id="playout">`; read with `chrome --headless=new --dump-dom ... --virtual-time-budget=...`. Screenshots: `--screenshot=...` with `--window-size=960,750`.
 
 ## Balance reference
-- A strong planning bot reaches 50/50/50/50 around week 27-29 median (best 22-24, most 22-47).
+- A strong planning bot reaches 50/50/50/50 around week 27 median (best 20-24, most 20-48), including raises and events.
 - Smith (fair): week 29-41, median ~35. Easy: 43-61, median ~50. Go-for-broke: 23-30, median ~26.
 - Sickness: ~50% when food spoils, ~3% otherwise (halved at happiness 30+). Doctor $40-90 x economy, 8-12 time lost.
 
@@ -53,6 +53,7 @@ Tests write results to `<pre id="playout">`; read with `chrome --headless=new --
 - Food counts ("N of N weeks") appear only on the Stats screen.
 
 ## Known gaps and ideas
-- Done: 20 random weekly headlines (`HEADLINES`, never the same twice in a row, `pickHeadline`), a final "Weekend Recap" card (`weekendRecap`, cash/net worth/happiness/interest/sick/rent; `#debug=recap`), and doctor/clinic flavour lines (`DOCTOR_LINES`, `CLINIC_LINES`). The weekend card holds about 8 short lines, so keep new text brief.
+- Done: 20 random weekly headlines (`HEADLINES`, never the same twice in a row, `pickHeadline`), and doctor/clinic flavour lines (`DOCTOR_LINES`, `CLINIC_LINES`). The weekend card holds about 8 short lines, so keep new text brief.
+- Done: weekend random events (`EVENTS`, `weekendEvent`, `CFG.eventChance`), job raises ($1/hr per 25 shifts at one job, max 3; `curJob` returns `base` and raised `wage`, and `jobReq` must be given `base`), Employee of the Month bonus (`weekendPerformance`), stock-tip headlines (`STOCK_NEWS`, `G.tip`: the headline foretells next week's move, right 80% of the time), and a "Continue Game" title button. Restoring a save deletes it (`restoreGame` clears it after `startTurn`); the game autosaves again at the start of each later week.
 - Bank, broker and pawn rules now live in `logic.js` (`bankDeposit`, `applyLoan`, `buyShare`, `pawnItem`, `redeemItem`, `buyPawned`, ...), with their numbers in `CFG`; `places.js` only displays the results.
 - No module system (plain globals, plain `<script>` tags, no build step). Goal: the game launches by opening `index.html` in any browser with no web server. ES modules and `fetch` of local files are blocked on `file://`, so do not introduce them.

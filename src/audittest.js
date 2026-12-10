@@ -36,6 +36,10 @@
     EMP_ORDER.forEach(e=>EMP[e].jobs.forEach((j,i)=>{ p.job={emp:e,idx:i}; p.loc=e==='rent'?'rent':e; S={scr:'loc',id:e,sub:null}; run('job '+e+' '+j[0]); }));
     // dialogs
     WEEKENDS.forEach((w,i)=>{ D={kind:'card',title:'Oh What a Weekend!',text:p.name+'\n\n'+w.t+' Cost $'+w.c[1],buttons:[{label:'DONE'}]}; run('weekend'+i); });
+    EVENTS.forEach((e,i)=>{ D={kind:'card',title:e.title,text:e.t+'\n\nIt cost you $123456.\n\nYou lose '+(e.lose||0)+' time units next week.',buttons:[{label:'DONE'}]}; run('event'+i); });
+    DOCTOR_LINES.concat(CLINIC_LINES).forEach((l,i)=>{ D={kind:'card',title:'Food Poisoning!',text:'Spoiled food made you sick. '+l+'\n\nBill: $90 (all you had). You lose 16 time units next week.\nA fridge keeps food fresh.',buttons:[{label:'DONE'}]}; run('doctor'+i); });
+    Object.keys(STOCK_NEWS).forEach(k=>['up','down'].forEach(d=>STOCK_NEWS[k][d].forEach((h,i)=>{ D={kind:'news',head:h,lines:['Economy index: 145.','Stocks: TECHCO $40 up, RETAIL $25 down, GOLDEX $60 up.'],fn:null}; run('tip '+k+d+i); })));
+    D=null; S={scr:'about',prev:{scr:'board'}}; run('about');
     HEADLINES.forEach((h,i)=>{ D={kind:'news',head:h,lines:['Wages are up 5 percent this month.','Rents go up'],fn:null}; run('news'+i); });
     D=null; S={scr:'board'};
     RING.forEach(id=>{ p.loc='security'; ANIM={path:[id],i:0,t:5,from:'security',cb:()=>{}}; CASE='walk '+id; ON=true; HOT=[]; try{ drawWalk(); }catch(e){ out.push('walk ERR '+e.message); } ON=false; }); ANIM=null;

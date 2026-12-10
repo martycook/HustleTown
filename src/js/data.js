@@ -44,6 +44,13 @@ const CFG = {
   pawnOffer: 0.4,        // pawn broker pays this share of what you paid
   pawnRedeem: 0.5,       // redeeming costs this share of what you paid
   pawnWeeks: 4,          // weeks you have to redeem
+  eventChance: 0.12,     // chance per weekend of a random event (windfall, bill, ...)
+  raiseEvery: 25,        // shifts at the same job per raise
+  raiseMax: 3,           // raises per job ($1/hr each)
+  monthChance: 0.1,      // weekly chance of Employee of the Month after a busy week
+  monthShifts: 6,        // shifts needed that week to be considered
+  tipReliable: 0.8,      // how often a stock headline turns out true
+  tipChance: 0.3,        // chance a week's headline is a stock tip
   pawnResale: 0.6,       // unredeemed pawn goods go on sale at this share of what was paid
   evictionHapLoss: 15,
   rentPeriod: 4,         // weeks of rent paid at a time
@@ -165,6 +172,29 @@ const WEEKENDS = [
   {t:'You stayed home and watched the paint dry. It dried.', c:[0,4], h:-1},
   {t:'You went to the movies but fell asleep during the previews.', c:[12,20], h:0}
 ];
+
+// Random weekend events. cash is [min,max] before the economy scale (+ gain, - cost); h is happiness; lose is time next week.
+const EVENTS = [
+  {title: 'Tax Refund', t: 'The tax office found a mistake, and for once it was in your favor.', cash: [40, 110]},
+  {title: 'Birthday Card', t: 'Your aunt sent a birthday card with a check inside.', cash: [20, 60], h: 1},
+  {title: 'Lucky Find', t: 'You found some money in an old coat pocket.', cash: [10, 40]},
+  {title: 'Block Party', t: 'A neighbor threw a block party and you were invited. The potato salad was great.', h: 3},
+  {title: 'Parking Ticket', t: 'You got a parking ticket. You are not sure you even have a car.', cash: [-45, -20]},
+  {title: 'Leaky Sink', t: 'Your sink sprang a leak. The plumber was not cheap.', cash: [-90, -40]},
+  {title: 'Jury Duty', t: 'You were called for jury duty. The case was about a missing garden gnome.', lose: 6},
+  {title: 'Bad Haircut', t: 'You tried a new barber. You will be wearing a hat for a while.', cash: [-25, -10], h: -2},
+  {title: 'Noisy Neighbors', t: 'The neighbors rehearsed with their band all weekend.', h: -2}
+];
+
+// Stock tips for the Daily News. A tip foretells next week's move (and is right TIP_RELIABLE of the time).
+const STOCK_NEWS = {
+  TECHCO: {up: ['TECHCO UNVEILS PORTABLE TOASTER; ANALYSTS HUNGRY', 'TECHCO WINS BIG GOVERNMENT CONTRACT'],
+           down: ['TECHCO RECALLS 10,000 SELF-STIRRING SPOONS', 'TECHCO CHIEF CAUGHT USING A TYPEWRITER']},
+  RETAIL: {up: ['RETAIL SALES BOOM AS SHOPPERS DISCOVER SHOPPING', 'RETAIL OPENS RECORD NUMBER OF STORES'],
+           down: ['RETAIL WAREHOUSE FLOODS; SOCKS ADRIFT', 'RETAIL SHOPPERS STAY HOME, WATCH TV']},
+  GOLDEX: {up: ['GOLD FEVER! GOLDEX STRIKES RICH NEW VEIN', 'GOLDEX DEMAND SHINES AS JEWELERS STOCK UP'],
+           down: ['GOLDEX MINE COLLAPSES INTO BIGGER MINE', 'GOLD PRICES DULL; GOLDEX SHARES SLIDE']}
+};
 
 const HEADLINES = [
   'LOCAL MAN RELAXES; NEIGHBORS STUNNED',

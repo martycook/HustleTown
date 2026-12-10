@@ -43,7 +43,8 @@ function curJob(p) {
   if (!p.job) return null;
   const e = EMP[p.job.emp];
   const j = e.jobs[p.job.idx];
-  return {emp: p.job.emp, title: j[0], wage: j[1], idx: p.job.idx};
+  const raise = p.job.raise || 0;
+  return {emp: p.job.emp, title: j[0], wage: j[1] + raise, base: j[1], raise, idx: p.job.idx};
 }
 function itemValue(p) {
   let v = 0;
@@ -97,10 +98,13 @@ function updateEconomy() {
     G.trend = d;
   }
   refreshPrices();
-  G.stocks.forEach(s => {
+  const tip = G.tip; G.tip = null;                       // last week's headline (if it was a stock tip) plays out now
+  G.stocks.forEach((s, i) => {
     s.last = s.p;
     const drift = (s.n === 'GOLDEX' ? G.trend * 0.8 : 0.004);
-    s.p = Math.max(5, Math.round(s.p * (1 + rnd(-0.12, 0.13) + drift)));
+    let move = rnd(-0.12, 0.13) + drift;
+    if (tip && tip.i === i) move += (tip.reliable ? tip.dir : -tip.dir) * rnd(0.1, 0.18);
+    s.p = Math.max(5, Math.round(s.p * (1 + move)));
   });
   seedPawn();
 }
@@ -129,8 +133,12 @@ function makeNews() {
   let head;
   if (G.trend > 0.05) head = 'PRICES RISING! COST OF LIVING UP ' + Math.round(G.trend * 100) + '% THIS MONTH';
   else if (G.trend < -0.04) head = 'PRICES FALLING! SHOPPERS CHEER';
-  else head = pickHeadline();
-  if (Math.random() < 0.2) head = THEME.thief.toUpperCase() + ' HAS LIFTED ANOTHER WALLET';
+  else if (Math.random() < CFG.tipChance) {              // a stock tip: foretells next week's move, usually correctly
+    const i = ri(0, G.stocks.length - 1), dir = Math.random() < 0.5 ? 1 : -1;
+    G.tip = {i, dir, reliable: Math.random() < CFG.tipReliable};
+    head = pick(STOCK_NEWS[G.stocks[i].n][dir > 0 ? 'up' : 'down']);
+  } else head = pickHeadline();
+  if (!G.tip && Math.random() < 0.2) head = THEME.thief.toUpperCase() + ' HAS LIFTED ANOTHER WALLET';
   G.lastHead = head;
   lines.push('Economy index: ' + Math.round(G.eco * 100) + '.');
   if (G.jones) {
@@ -198,7 +206,7 @@ function spendTime(p, t) {
 function doWork(p) {
   const job = curJob(p);
   if (!job) return {ok: false, msg: 'You have no job.'};
-  const req = jobReq(job.wage, job.idx);
+  const req = jobReq(job.base, job.idx);
   if (bestClothes(p) < req.cloth) return {ok: false, msg: 'You need ' + CLOTH_NAMES[req.cloth] + ' clothes to work here!'};
   if (p.time < 1) return {ok: false, msg: 'No time left to work.'};
   // A full shift is 6 units; with less time left you work a shorter shift, paid by the hour.
@@ -206,7 +214,15 @@ function doWork(p) {
   p.time -= hrs;
   const earn = Math.round(job.wage * hrs);
   p.cash += earn; p.exp += hrs / CFG.shiftTime;
-  return {ok: true, msg: (hrs < CFG.shiftTime ? 'You worked ' + hrs + ' hrs' : 'You worked a shift') + ' and earned $' + earn + '.'};
+  const shifts = hrs / CFG.shiftTime;
+  p.weekShifts = (p.weekShifts || 0) + shifts;
+  p.job.shifts = (p.job.shifts || 0) + shifts;
+  let msg = (hrs < CFG.shiftTime ? 'You worked ' + hrs + ' hrs' : 'You worked a shift') + ' and earned $' + earn + '.';
+  if ((p.job.raise || 0) < CFG.raiseMax && p.job.shifts >= ((p.job.raise || 0) + 1) * CFG.raiseEvery) {
+    p.job.raise = (p.job.raise || 0) + 1;
+    msg += ' Your boss gave you a raise: $' + curJob(p).wage + '/hr!';
+  }
+  return {ok: true, msg};
 }
 function applyJob(p, emp, idx) {
   const j = EMP[emp].jobs[idx], req = jobReq(j[1], idx);
@@ -333,6 +349,28 @@ function weekendJob(p, pages) {
     p.job = null;
   }
 }
+// Employee of the Month: a busy week at work sometimes earns a bonus.
+function weekendPerformance(p, pages) {
+  const job = curJob(p);
+  if (!job || (p.weekShifts || 0) < CFG.monthShifts || Math.random() >= CFG.monthChance) return;
+  const bonus = Math.round(job.wage * ri(10, 20));
+  p.cash += bonus; p.hap += 2;
+  addPage(pages, 'Employee of the Month!', 'Your boss noticed how hard you have worked as ' + job.title + '. You got a $' + bonus + ' bonus and your picture on the wall.', 'win');
+}
+// A random event now and then: windfalls, bills, good and bad luck.
+function weekendEvent(p, pages) {
+  if (Math.random() >= CFG.eventChance) return;
+  const ev = pick(EVENTS);
+  let text = ev.t;
+  if (ev.cash) {
+    const amt = Math.round(ri(Math.abs(ev.cash[0]), Math.abs(ev.cash[1])) * G.eco);
+    if (ev.cash[0] > 0) { p.cash += amt; text += '\n\nYou received $' + amt + '.'; }
+    else { const paid = Math.min(amt, p.cash); p.cash -= paid; text += '\n\nIt cost you $' + paid + '.'; }
+  }
+  if (ev.h) { p.hap = Math.max(0, p.hap + ev.h); }
+  if (ev.lose) { p.timeLoss = (p.timeLoss || 0) + ev.lose; text += '\n\nYou lose ' + ev.lose + ' time units next week.'; }
+  addPage(pages, ev.title, text, (ev.cash && ev.cash[0] > 0) || (ev.h > 0) ? 'coin' : 'no');
+}
 function weekendPawn(p, pages) {
   p.pawned = p.pawned.filter(x => {
     if (G.week < x.deadline) return true;
@@ -359,37 +397,23 @@ function weekendRent(p, pages) {
 function processWeekend(p) {
   const pages = [];
   p.loc = p.home;
-  const before = {cash: p.cash, bank: p.bank, loan: p.loan, hap: p.hap, worth: netWorth(p)};
   weekendFlavour(p, pages);
   weekendInterest(p);
   weekendSickness(p, pages, weekendFood(p, pages));
   weekendWear(p, pages);
   weekendCrime(p, pages);
   weekendJob(p, pages);
+  weekendPerformance(p, pages);
+  weekendEvent(p, pages);
   weekendPawn(p, pages);
   weekendRent(p, pages);
   loseHap(p, 1);
-  weekendRecap(p, pages, before);
   return pages;
-}
-// Last page of the weekend: what changed since you left the board.
-function weekendRecap(p, pages, b) {
-  const d = (n, unit) => (n > 0 ? '+' : n < 0 ? '-' : '') + (unit || '') + Math.abs(n);
-  const lines = [
-    'Cash: $' + p.cash + ' (' + d(p.cash - b.cash, '$') + ')',
-    'Net worth: $' + netWorth(p) + ' (' + d(netWorth(p) - b.worth, '$') + ')',
-    'Happiness: ' + p.hap + ' (' + d(p.hap - b.hap) + ')'];
-  const gain = (p.bank - b.bank) - (p.loan - b.loan);
-  if (p.bank > 0 || p.loan > 0) lines.push('Bank interest: ' + d(gain, '$'));
-  if (p.sick) lines.push('Sick: -' + p.sick + ' time next week.');
-  else if (p.hungry) lines.push('Hungry: -' + CFG.hungerPenalty + ' time next week.');
-  if (p.rentDue - G.week <= 1) lines.push(p.rentDue <= G.week ? 'Rent is due now!' : 'Rent due next week.');
-  addPage(pages, 'Weekend Recap', lines.join('\n'), 'click');
 }
 
 function beginTurn(p) {
-  p.time = Math.max(10, CFG.timePerWeek - (p.hungry ? CFG.hungerPenalty : 0) - (p.sick || 0));
-  p.sick = 0;
+  p.time = Math.max(10, CFG.timePerWeek - (p.hungry ? CFG.hungerPenalty : 0) - (p.sick || 0) - (p.timeLoss || 0));
+  p.sick = 0; p.timeLoss = 0; p.weekShifts = 0;
   p.loc = p.home;
 }
 

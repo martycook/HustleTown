@@ -200,8 +200,9 @@ SCR.title = () => {
   T(THEME.title, PX + PW / 2, PY + 10, K.dblu, {align: 'c', sc: 2, sh: K.lblu});
   T('Keep up with the neighbors!', PX + PW / 2, PY + 29, K.g3, {align: 'c'});
   BTN(PX + 6, PY + 44, 171, 20, 'PLAY GAME', () => { SETUP = {n: 1, chars: [], cur: 0, jones: true, diff: 'fair'}; S = {scr: 'howmany'}; }, {sc: 2});
-  BTN(PX + 6, PY + 70, 171, 20, 'RESTORE GAME', restoreGame, {sc: 2, off: !hasSave()});
-  BTN(PX + 6, PY + 96, 171, 20, 'WATCH DEMO', startDemo, {sc: 2});
+  let by = PY + 70;                                   // Continue only appears when there is a saved game; Demo moves up when it is absent
+  if (hasSave()) { BTN(PX + 6, by, 171, 20, 'CONTINUE GAME', restoreGame, {sc: 2}); by += 26; }
+  BTN(PX + 6, by, 171, 20, 'WATCH DEMO', startDemo, {sc: 2});
 };
 
 const HELP = [
@@ -649,5 +650,6 @@ function restoreGame() {
   G.turn = 0;
   S = {scr: 'board'};
   G.players.forEach(q => { q.time = Math.max(q.time, 0); });
-  startTurn();
+  startTurn();                       // (this autosaves, so clear afterwards)
+  clearSave();                       // a restored save is used up; the game autosaves again at the start of later weeks
 }
