@@ -171,8 +171,8 @@ const ITEMS = {
   stereo:  {n:'Stereo',       icon:'stereo'},
   micro:   {n:'Microwave',    icon:'micro'},
   hottub:  {n:'Hot Tub',      icon:'tub'},
-  computer:{n:'Computer',     icon:'computer', edu:4},
-  encyc:   {n:'Encyclopedia', icon:'books', edu:4},
+  computer:{n:'Computer',     icon:'computer'},
+  encyc:   {n:'Encyclopedia', icon:'books'},
   dict:    {n:'Dictionary',   icon:'books'},
   atlas:   {n:'Atlas',        icon:'books'}
 };
@@ -205,7 +205,7 @@ const DEGREES = [
   {k:'research',n:'Research',         pre:'postdoc'},
   {k:'publish', n:'Publishing',       pre:'research'}
 ];
-const EDU_BASE = 1, EDU_PER_DEGREE = 9;   // education points = 1 + 9 x degrees (+ bonuses from items), so all 11 degrees make 100
+const EDU_BASE = 1, EDU_PER_DEGREE = 9;   // education points = 1 + 9 x degrees, so all 11 degrees make 100
 const LIBRARY = ['encyc', 'dict', 'atlas'];   // own all three to cut classes (see classesNeeded)
 
 const STOCKS = [{n:'TECHCO',p:40},{n:'RETAIL',p:25},{n:'GOLDEX',p:60}];

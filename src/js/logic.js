@@ -17,7 +17,7 @@ function newPlayer(id, ch) {
     hap: 0, items: {}, pawned: [],
     food: 0, ateOut: false, foodHap: false, drinkHap: false, freshHap: false, lotHap: false, tickets: 0, hungry: false, sick: 0,
     clothes: {casual: 8, dress: 0, business: 0},
-    degrees: [], credits: 0, courses: {}, progress: {}, extraEdu: 0,
+    degrees: [], credits: 0, courses: {}, progress: {},
     job: null, exp: 0, dep: 0, refused: {},
     home: 'lowcost', rentAmt: CFG.startRent, rentDue: CFG.startRentDue, grace: false,
     loc: 'lowcost', time: CFG.timePerWeek, won: false, wonWeek: 0
@@ -63,8 +63,8 @@ function pts(p) {
   return {
     w: clamp(Math.floor(wealthAssets(p) / 100), 0, 100),
     h: clamp(Math.round(p.hap), 0, 100),
-    e: clamp(Math.round(EDU_BASE + p.degrees.length * EDU_PER_DEGREE + p.extraEdu), 0, 100),
-    c: job ? clamp(Math.round(job.wage * 100 / 25), 0, 100) : 0
+    e: clamp(Math.round(EDU_BASE + p.degrees.length * EDU_PER_DEGREE), 0, 100),
+    c: job ? clamp(Math.floor(1.25 * p.dep), 0, 100) : 0   // the wiki: Career is 1.25 x Dependability while employed, 0 without a job
   };
 }
 function goalsMet(p) {
@@ -82,7 +82,7 @@ function foodCap(p) { return p.items.fridge ? (p.items.freezer ? 12 : 6) : 1; } 
 function refreshPrices() {
   Object.keys(STORES).forEach(s => {
     STORES[s].stock.forEach(it => { G.mult[s + it[0]] = rnd(0.92, 1.12); });
-    if (s === 'zmart') { G.zout = {}; STORES[s].stock.forEach(it => { if (!ITEMS[it[0]].edu && !LIBRARY.includes(it[0]) && Math.random() >= CFG.zmartStockChance) G.zout[it[0]] = true; }); }   // appliances turn up at random
+    if (s === 'zmart') { G.zout = {}; STORES[s].stock.forEach(it => { if (it[0] !== 'computer' && !LIBRARY.includes(it[0]) && Math.random() >= CFG.zmartStockChance) G.zout[it[0]] = true; }); }   // appliances turn up at random
     (STORES[s].events || []).forEach(it => { G.mult[s + it[0]] = rnd(0.9, 1.15); });
   });
   CLOTH.forEach(c => { G.mult['qt' + c.k] = rnd(0.92, 1.12); });
@@ -189,7 +189,6 @@ function buyItem(p, store, k, base) {
   if (!pay(p, cost)) return {ok: false, msg: "You can't afford that."};
   const gained = have ? 0 : BUYHAP[store][k];   // only a first purchase makes you happier
   p.hap += gained;
-  if (ITEMS[k].edu && !(have)) p.extraEdu += ITEMS[k].edu;
   p.items[k] = {q, paid: cost + (have ? have.paid : 0), last: cost, brk: store === 'socket' ? CFG.breakSocket : CFG.breakUsed};
   return {ok: true, msg: 'You bought ' + (/^[AEIOU]/i.test(ITEMS[k].n) ? 'an ' : 'a ') + ITEMS[k].n + '!' + (gained ? ' (+' + gained + ' happiness)' : '')};
 }
