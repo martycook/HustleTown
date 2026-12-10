@@ -422,7 +422,7 @@ SCR.game = () => {
 // ---- options: music and sound-effect volume ------------------------------
 // One preview blip a moment after the slider stops moving (a blip per step while dragging sounded like noise).
 let SFX_PREVIEW = null;
-function previewSfx() { clearTimeout(SFX_PREVIEW); SFX_PREVIEW = setTimeout(() => Snd.coin(), 180); }
+function previewSfx() { clearTimeout(SFX_PREVIEW); SFX_PREVIEW = setTimeout(() => Snd.preview(), 180); }
 SCR.options = () => {
   S.noClock = !G;
   drawBoard(); panel('#6c88e0');

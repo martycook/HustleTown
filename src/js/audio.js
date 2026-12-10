@@ -24,7 +24,9 @@ const Snd = (() => {
     o.type = type || 'square';
     o.frequency.setValueAtTime(f, t);
     if (slideTo) o.frequency.linearRampToValueAtTime(slideTo, t + dur);
-    g.gain.setValueAtTime(vol, t);
+    const atk = Math.min(0.006, dur / 4);               // short fade-in: an instant start clicks
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol, t + atk);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(g); g.connect(master);
     o.start(t); o.stop(t + dur + 0.02);
@@ -76,6 +78,7 @@ const Snd = (() => {
     setSfxVol(v) { sfxVol = v; sfxOn = v > 0; saveOpts(); },
     click() { sfx(780, 0.03, 'square', 0.04); },
     step() { sfx(260, 0.04, 'triangle', 0.08); },
+    preview() { sfx(523, 0.09, 'triangle', 0.07); },   // soft blip used by the volume slider
     coin() { sfx(988, 0.06, 'square', 0.06); sfx(1319, 0.14, 'square', 0.06, 0.06); },
     buy() { sfx(660, 0.05, 'square', 0.06); sfx(880, 0.05, 'square', 0.06, 0.05); sfx(1175, 0.12, 'square', 0.06, 0.1); },
     no() { sfx(180, 0.12, 'sawtooth', 0.07); sfx(130, 0.2, 'sawtooth', 0.07, 0.12); },
