@@ -510,7 +510,7 @@ function beginTurn(p) {
   p.time = Math.max(10, CFG.timePerWeek - (p.hungry ? CFG.hungerPenalty : 0) - (p.sick || 0) - (p.timeLoss || 0));
   p.sick = 0; p.timeLoss = 0; p.weekShifts = 0; p.refused = {}; p.raiseTried = false; p.dep = p.dep || 0;
   p.loc = p.home;
-  p.relax = Math.max(CFG.relaxMin, (p.relax == null ? CFG.relaxStart : p.relax) - CFG.relaxDecay);
+  if (!p.items.hottub) p.relax = Math.max(CFG.relaxMin, (p.relax == null ? CFG.relaxStart : p.relax) - CFG.relaxDecay);   // a hot tub stops the decay
   if (G.crashWeek !== G.week || !p.bank) return 0;
   const lost = p.bank; p.bank = 0;
   return lost;
