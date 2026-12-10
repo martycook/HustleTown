@@ -120,13 +120,18 @@ function seedPawn() {
 }
 
 // ---- news -----------------------------------------------------------------
+function pickHeadline() {   // random, never the same as last week's
+  const pool = HEADLINES.filter(h => h !== G.lastHead);
+  return pick(pool);
+}
 function makeNews() {
   const lines = [];
   let head;
   if (G.trend > 0.05) head = 'PRICES RISING! COST OF LIVING UP ' + Math.round(G.trend * 100) + '% THIS MONTH';
   else if (G.trend < -0.04) head = 'PRICES FALLING! SHOPPERS CHEER';
-  else head = pick(HEADLINES);
-  if (Math.random() < 0.35) head = THEME.thief.toUpperCase() + ' HAS LIFTED ANOTHER WALLET';
+  else head = pickHeadline();
+  if (Math.random() < 0.2) head = THEME.thief.toUpperCase() + ' HAS LIFTED ANOTHER WALLET';
+  G.lastHead = head;
   lines.push('Economy index: ' + Math.round(G.eco * 100) + '.');
   if (G.jones) {
     const j = G.jones, tot = j.goal.w + j.goal.h + j.goal.e + j.goal.c;
@@ -291,11 +296,11 @@ function weekendSickness(p, pages, spoiled) {
   p.cash -= paid;
   p.sick = ri(CFG.sickTime[0], CFG.sickTime[1]) + (paid < bill ? CFG.clinicWait : 0);
   loseHap(p, CFG.sickHapLoss);
-  const why = spoiled ? 'The extra food spoiled, and it made you sick.' : 'You came down with the flu.';
-  const fee = paid ? ' The doctor charged $' + paid + (paid < bill ? ' (all you had)' : '') + ' and you will lose '
-                   : ' You could not afford the doctor and waited all day at the free clinic. You will lose ';
+  const why = spoiled ? 'Spoiled food made you sick.' : 'You came down with the flu.';
+  const visit = pick(paid ? DOCTOR_LINES : CLINIC_LINES);
+  const fee = paid ? 'Bill: $' + paid + (paid < bill ? ' (all you had)' : '') + '. ' : 'No money for the doctor. ';
   addPage(pages, spoiled ? 'Food Poisoning!' : 'Under the Weather',
-    why + fee + p.sick + ' time units next week.' + (spoiled && !p.items.fridge ? '\n\nA refrigerator would keep your food fresh.' : ''), 'sad');
+    why + ' ' + visit + '\n\n' + fee + 'You lose ' + p.sick + ' time units next week.' + (spoiled && !p.items.fridge ? '\nA fridge keeps food fresh.' : ''), 'sad');
 }
 function weekendWear(p, pages) {
   CLOTH.forEach(c => {
@@ -354,6 +359,7 @@ function weekendRent(p, pages) {
 function processWeekend(p) {
   const pages = [];
   p.loc = p.home;
+  const before = {cash: p.cash, bank: p.bank, loan: p.loan, hap: p.hap, worth: netWorth(p)};
   weekendFlavour(p, pages);
   weekendInterest(p);
   weekendSickness(p, pages, weekendFood(p, pages));
@@ -363,7 +369,22 @@ function processWeekend(p) {
   weekendPawn(p, pages);
   weekendRent(p, pages);
   loseHap(p, 1);
+  weekendRecap(p, pages, before);
   return pages;
+}
+// Last page of the weekend: what changed since you left the board.
+function weekendRecap(p, pages, b) {
+  const d = (n, unit) => (n > 0 ? '+' : n < 0 ? '-' : '') + (unit || '') + Math.abs(n);
+  const lines = [
+    'Cash: $' + p.cash + ' (' + d(p.cash - b.cash, '$') + ')',
+    'Net worth: $' + netWorth(p) + ' (' + d(netWorth(p) - b.worth, '$') + ')',
+    'Happiness: ' + p.hap + ' (' + d(p.hap - b.hap) + ')'];
+  const gain = (p.bank - b.bank) - (p.loan - b.loan);
+  if (p.bank > 0 || p.loan > 0) lines.push('Bank interest: ' + d(gain, '$'));
+  if (p.sick) lines.push('Sick: -' + p.sick + ' time next week.');
+  else if (p.hungry) lines.push('Hungry: -' + CFG.hungerPenalty + ' time next week.');
+  if (p.rentDue - G.week <= 1) lines.push(p.rentDue <= G.week ? 'Rent is due now!' : 'Rent due next week.');
+  addPage(pages, 'Weekend Recap', lines.join('\n'), 'click');
 }
 
 function beginTurn(p) {

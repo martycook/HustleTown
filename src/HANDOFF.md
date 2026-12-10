@@ -54,7 +54,7 @@ Tests write results to `<pre id="playout">`; read with `chrome --headless=new --
 - Food counts ("N of N weeks") appear only on the Stats screen.
 
 ## Known gaps and ideas
-- Not yet implemented, deferred by the user: random newspaper headlines each week, weekend recaps, further doctor-visit flavour.
+- Done: 20 random weekly headlines (`HEADLINES`, never the same twice in a row, `pickHeadline`), a final "Weekend Recap" card (`weekendRecap`, cash/net worth/happiness/interest/sick/rent; `#debug=recap`), and doctor/clinic flavour lines (`DOCTOR_LINES`, `CLINIC_LINES`). The weekend card holds about 8 short lines, so keep new text brief.
 - Some bank, pawn and stock rules (deposit, loan limits, redeem cost) still live in `places.js`; could move to `logic.js` like rent did (`payRent`, `askMoreTime`).
 - `strongtest` bot sometimes never finishes (stuck at 3 degrees, e=46 vs goal 50, with `preeng`/`bus` available, cash plentiful). Likely a bot logic flaw (it didn't study at week 100); not confirmed as a game dead end.
 - `uitest.js` stale. No module system (plain globals) by choice.

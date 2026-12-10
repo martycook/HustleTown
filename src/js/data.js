@@ -162,5 +162,36 @@ const HEADLINES = [
   'FACTORY ANNOUNCES RECORD PRODUCTION OF WIDGETS',
   'TOWN COUNCIL DEBATES NEW PARKING METER',
   'HI-TECH U. STUDENTS PROTEST CAFETERIA GRAVY',
-  'BURGER PRICES: HOW HIGH CAN THEY GO?'
+  'BURGER PRICES: HOW HIGH CAN THEY GO?',
+  'MYSTERY LAMP SHAPED LIKE FLAMINGO FOUND IN PARK',
+  'SEAGULLS BLAMED FOR SANDWICH CRIME WAVE',
+  'MAYOR CUTS RIBBON ON NEW RIBBON-CUTTING OFFICE',
+  'ACCORDION CLUB DENIES NOISE COMPLAINTS',
+  'COUNTY FAIR OSTRICH ESCAPES; STILL AT LARGE',
+  'PAWN SHOP OWNER: "BUSINESS IS A LOAN OF FUN"',
+  'LOCAL DOG ELECTED TO SCHOOL BOARD',
+  'BOWLING ALLEY LANE 7 STILL HAUNTED, SAYS MANAGER',
+  'EXPERTS: STAYING HOME SAVES MONEY, BORES PEOPLE',
+  'NEW STUDY: MOST PEOPLE WORK TOO MUCH, EAT TOO LITTLE',
+  'VOLT CITY SALE ENDS WHEN SALE ENDS',
+  'DOCTORS WARN: CHECK THE SMELL OF YOUR LEFTOVERS',
+  'WEATHER: CLOUDY WITH A CHANCE OF MORE CLOUDS',
+  'MARSHMALLOW CEREAL SALES UP; NO ONE WILL EXPLAIN WHY',
+  'POTHOLE ON MAIN STREET NOW HAS ITS OWN ZIP CODE'
+];
+
+// Doctor-visit flavour, added to the sickness page (clinic lines when you cannot pay).
+const DOCTOR_LINES = [
+  'The doctor wrote something illegible and said "Rest."',
+  'The nurse took your temperature twice, just to be sure.',
+  'The doctor prescribed soup and fewer weekends like that one.',
+  'You waited an hour under a poster of a smiling tooth.',
+  'The doctor tapped your knee and billed you for the tapping.',
+  'The waiting room magazines were three years old.',
+  'The doctor said it was nothing, then billed for it.'
+];
+const CLINIC_LINES = [
+  'You held a number at the free clinic. Nobody called it.',
+  'A volunteer gave you tea and a hand-washing pamphlet.',
+  'The free clinic was crowded, but the cot was almost clean.'
 ];
