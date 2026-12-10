@@ -21,7 +21,7 @@
     else if (what === 'about') S = {scr: 'about', prev: {scr: 'board'}};
     else if (what === 'menu') { S = {scr: 'board'}; MENU = 'game'; }
     else if (what === 'board') S = {scr: 'board'};
-    else if (what === 'sick') { S = {scr: 'board'}; p.items = {}; p.food = 3; p.hap = 5; const sv = CFG.sickSpoiled; CFG.sickSpoiled = 1; endWeek(); CFG.sickSpoiled = sv; closeDlg(D.buttons[0].fn); }
+    else if (what === 'sick') { S = {scr: 'board'}; p.hungry = true; p.cash = 300; CFG.docStarve = 1; const pg = doctorVisit(p); CFG.docStarve = 0.25; showPages(pg, () => {}); }
     else if (what === 'weekend') { S = {scr: 'board'}; endWeek(); }
     else if (what === 'dialog') { S = {scr: 'board'}; say('Hello! This is a test dialog with a fairly long message to wrap.', [{label: 'YES'}, {label: 'NO'}]); }
     else if (what === 'win') showWinner('Player 1 wins in Week 12!', 0, false);

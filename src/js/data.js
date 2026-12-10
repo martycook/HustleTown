@@ -32,15 +32,13 @@ const CFG = {
   computerIncomeHap: 3,
   libraryClassCut: 1,    // so does owning the encyclopedia, dictionary and atlas together (LIBRARY)
   hungerPenalty: 10,     // time units lost the week after going hungry
-  sickSpoiled: 0.5,      // chance of food poisoning when food spoils (no room in the fridge)
-  sickRandom: 0.03,      // chance of a plain illness any weekend (halved when happy)
-  doctorFee: [40, 90],   // doctor's bill (scaled by the economy)
-  sickTime: [8, 12],     // time units lost the following week
-  clinicWait: 4,         // extra time lost when you cannot pay the doctor
+  docStarve: 0.25,       // Doctor Visit chance at the start of a turn: starving
+  docSpoiled: 0.5,       // ...food spoiled for lack of a refrigerator
+  docRelax: 0.2,         // ...Relaxation at its minimum
+  doctorTime: 10,        // hours a Doctor Visit takes
   hungerHapLoss: 2,      // happiness lost to hunger
   sickHapLoss: 4,        // happiness lost to a doctor visit
   spoilHapLoss: [1, 2],  // food spoiled: with a refrigerator (too much food), without one
-  happyEnough: 30,       // happiness at which random illness is halved
   breakSocket: 1 / 51,   // chance per turn an appliance bought at Volt City breaks (only when you hold more than breakMinCash)
   breakUsed: 1 / 36,     // ...and one bought at Penny's or from the pawn shop
   breakMinCash: 500,

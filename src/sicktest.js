@@ -1,20 +1,14 @@
 (function(){
   const out=[]; const log=s=>out.push(s);
   try{
-    let sp=0,sk=0,n=4000,spN=0, cardsSeen={};
+    const n=4000; let st=0,sp=0,rl=0,none=0,bad=0;
     for(let i=0;i<n;i++){
-      newGame([0],false); const p=G.players[0]; p.cash=500; p.hap=10; p.food=(i%2)?3:1;
-      const wasSpoil=p.food>foodCap(p); const pages=processWeekend(p);
-      pages.forEach(pg=>cardsSeen[pg.title]=(cardsSeen[pg.title]||0)+1);
-      const sick=pages.some(pg=>pg.title==='Food Poisoning!'||pg.title==='Under the Weather');
-      if(wasSpoil){spN++; if(sick)sp++;} else if(sick)sk++;
-      beginTurn(p); if(sick && p.time>=60) log('sick but full time!'); if(p.cash<0) log('negative cash');
+      newGame([0],false); const p=G.players[0]; p.cash=[0,20,40,300,900][i%5]; p.hap=10; p.items={};
+      p.hungry=(i%4===0); p.spoilNoFridge=(i%4===1); p.relax=(i%4===2)?CFG.relaxMin:30; p.time=60;
+      const c=p.cash, pg=doctorVisit(p);
+      if(pg.length){ if(p.cash<0||c<1||p.time!==50||p.hap!==6) bad++; if(i%4===0)st++; else if(i%4===1)sp++; else rl++; } else none++;
     }
-    log('spoiled weekends: '+spN+' -> sick '+(100*sp/spN).toFixed(0)+'%;  fresh-food weekends: '+(n-spN)+' -> sick '+(100*sk/(n-spN)).toFixed(1)+'%');
-    log('cards: '+JSON.stringify(cardsSeen));
-    newGame([0],false); const p=G.players[0]; let sample=null;
-    for(let i=0;i<60&&!sample;i++){ p.cash=10; p.food=3; p.hap=10; const pg=processWeekend(p).find(x=>x.title==='Food Poisoning!'); if(pg) sample=pg; }
-    log('broke sample: '+(sample?sample.text.split(String.fromCharCode(10)).join(' / '):'none')); beginTurn(p); log('time next week: '+p.time+' (cash '+p.cash+')');
+    log('starve '+(100*st/(n/4)).toFixed(0)+'% (want ~20: 25% of 4/5 with cash), spoiled '+(100*sp/(n/4)).toFixed(0)+'% (~40), relax '+(100*rl/(n/4)).toFixed(0)+'% (~16); bad '+bad);
   }catch(e){log('ERR '+e.stack);}
   const d=document.createElement('pre'); d.id='playout'; d.style.cssText='position:fixed;left:0;top:0;color:#0f0;background:#000;font:12px monospace;z-index:99;margin:0;white-space:pre-wrap'; d.textContent=out.join(String.fromCharCode(10)); document.body.appendChild(d);
 })();

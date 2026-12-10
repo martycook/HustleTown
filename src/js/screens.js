@@ -563,7 +563,7 @@ function startTurn() {
   const wiped = beginTurn(p), note = p.crashNote; p.crashNote = null;
   const made = computerIncome(p);
   cookingHap(p);
-  const repairs = apartmentRobbery(p).concat(applianceRepairs(p));
+  const repairs = apartmentRobbery(p).concat(doctorVisit(p), applianceRepairs(p));
   S = {scr: 'board'};
   Snd.week();
   if (wiped || note) D = {kind: 'card', title: 'Market Crash!', text: p.name + '\n\nThe market crashed.' + (wiped ? ' The Bank lost your savings: $' + wiped + ' is gone!' : '') + (note ? ' ' + note : ''), buttons: [{label: 'DONE', fn: () => closeDlg()}]};

@@ -353,21 +353,29 @@ function weekendFood(p, pages) {
   if (spoiled) loseHap(p, CFG.spoilHapLoss[p.items.fridge ? 0 : 1]);
   return spoiled;
 }
+// Spoiled food is only reported here; the Doctor visit itself is rolled at the start of the next turn (see doctorVisit).
 function weekendSickness(p, pages, spoiled) {
-  const chance = spoiled ? CFG.sickSpoiled : CFG.sickRandom * (p.hap >= CFG.happyEnough ? 0.5 : 1);
-  if (Math.random() >= chance) {
-    if (spoiled) addPage(pages, 'Spoiled!', 'Some of your food went bad before you could eat it.' + (!p.items.fridge ? ' A refrigerator would keep more of it fresh.' : ''), 'no');
-    return;
-  }
-  const bill = Math.round(ri(CFG.doctorFee[0], CFG.doctorFee[1]) * G.eco), paid = Math.min(bill, p.cash);
-  p.cash -= paid;
-  p.sick = ri(CFG.sickTime[0], CFG.sickTime[1]) + (paid < bill ? CFG.clinicWait : 0);
+  if (!spoiled) return;
+  p.spoilNoFridge = !p.items.fridge;
+  addPage(pages, 'Spoiled!', 'Some of your food went bad before you could eat it.' + (!p.items.fridge ? ' A refrigerator would keep more of it fresh.' : ''), 'no');
+}
+// Doctor Visit, at the start of a turn with cash in hand. Each cause is rolled separately (starving 25%, food spoiled with no
+// refrigerator 50%, Relaxation at its minimum 20%); one success is enough, and only one visit per turn. It costs 10 hours and 4 happiness.
+function doctorVisit(p) {
+  const starved = p.hungry, spoiled = p.spoilNoFridge;
+  p.spoilNoFridge = false;
+  if (p.cash < 1) return [];
+  const rolls = [[starved, CFG.docStarve], [spoiled, CFG.docSpoiled], [p.relax <= CFG.relaxMin, CFG.docRelax]];
+  let go = false;
+  rolls.forEach(r => { if (r[0] && Math.random() < r[1]) go = true; });
+  if (!go) return [];
+  const c = p.cash;
+  const bill = c >= 500 ? ri(30, 200) : c >= 50 ? ri(30, 50) : c > 30 ? ri(30, c) : c;
+  p.cash -= bill;
+  p.time = Math.max(0, p.time - CFG.doctorTime);
   loseHap(p, CFG.sickHapLoss);
-  const why = spoiled ? 'Spoiled food made you sick.' : 'You came down with the flu.';
-  const visit = pick(paid ? DOCTOR_LINES : CLINIC_LINES);
-  const fee = paid ? 'Bill: $' + paid + (paid < bill ? ' (all you had)' : '') + '. ' : 'No money for the doctor. ';
-  addPage(pages, spoiled ? 'Food Poisoning!' : 'Under the Weather',
-    why + ' ' + visit + '\n\n' + fee + 'You lose ' + p.sick + ' time units next week.' + (spoiled && !p.items.fridge ? '\nA fridge keeps food fresh.' : ''), 'sad');
+  const why = starved && (!spoiled || Math.random() < 0.5) ? 'Going hungry made you ill.' : spoiled ? 'Spoiled food made you sick.' : 'Too little relaxation caught up with you.';
+  return [{title: 'Doctor Visit', text: why + ' ' + pick(DOCTOR_LINES) + '\n\nBill: $' + bill + '. You lose ' + CFG.doctorTime + ' hours and ' + CFG.sickHapLoss + ' happiness.', sound: 'sad'}];
 }
 function weekendWear(p, pages) {
   CLOTH.forEach(c => {
