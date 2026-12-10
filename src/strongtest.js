@@ -13,12 +13,12 @@
       // food
       if(p.food<1 && p.cash>70 && mv('market')) buyFood(p,1,price('food0',58));
       // job: best qualifying that we can dress for
-      let best=null; EMP_ORDER.forEach(e=>EMP[e].jobs.forEach((j,i)=>{ const q=jobReq(j[1],i); if(p.degrees.length<q.deg||p.exp<q.exp) return;
+      let best=null; EMP_ORDER.forEach(e=>EMP[e].jobs.forEach((j,i)=>{ const q=jobReq(e,i); if(!hasDegrees(p,q.degs)||p.exp<q.exp) return;
         const cost=q.cloth<0?0:price('qt'+CLOTH[q.cloth].k,CLOTH[q.cloth].base); if(q.cloth>bestClothes(p)&&p.cash<cost+60) return; if(!best||j[1]>best.w) best={e,i,w:j[1],cl:q.cloth}; }));
       const cur=j0();
       if(best&&(!cur||best.w>cur.wage)){ if(best.cl>bestClothes(p)){ if(mv('qt')) buyClothes(p,CLOTH[best.cl]); } if(mv('employ')) applyJob(p,best.e,best.i); }
       // keep clothes up
-      { const j=j0(); if(j){ const q=jobReq(j.base,j.idx); if(q.cloth>bestClothes(p)){ if(p.cash>=price('qt'+CLOTH[q.cloth].k,CLOTH[q.cloth].base)&&mv('qt')) buyClothes(p,CLOTH[q.cloth]); else if(mv('employ')) applyJob(p,'zmart',0); } } }
+      { const j=j0(); if(j){ const q=jobReq(j.emp,j.idx); if(q.cloth>bestClothes(p)){ if(p.cash>=price('qt'+CLOTH[q.cloth].k,CLOTH[q.cloth].base)&&mv('qt')) buyClothes(p,CLOTH[q.cloth]); else if(mv('employ')) applyJob(p,'zmart',0); } } }
       // study
       const wantDeg = opts.deg;
       let sess = (p.degrees.length<wantDeg || pts(p).e<p.goal.e) ? opts.study : 0;   // keep studying until the education goal is met

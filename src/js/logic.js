@@ -58,7 +58,7 @@ function pts(p) {
   return {
     w: clamp(Math.round(netWorth(p) / 100), 0, 100),
     h: clamp(Math.round(p.hap), 0, 100),
-    e: clamp(Math.round(p.degrees.length * EDU_PER_DEGREE + p.extraEdu), 0, 100),
+    e: clamp(Math.round(EDU_BASE + p.degrees.length * EDU_PER_DEGREE + p.extraEdu), 0, 100),
     c: job ? clamp(Math.round(job.wage * 100 / 26), 0, 100) : 0
   };
 }
@@ -159,7 +159,7 @@ function newJones(diff) {
 function jonesWeek() {
   const j = G.jones;
   if (!j || j.won) return;
-  const rate = {easy: 4.3, fair: 6.2, broke: 8.2}[j.diff] * (j.skill || 1);
+  const rate = {easy: 3.9, fair: 5.6, broke: 7.4}[j.diff] * (j.skill || 1);
   const ks = ['w', 'h', 'e', 'c'];
   let need = 0;
   ks.forEach(k => { if (j.prog[k] < j.goal[k]) need += j.goal[k]; });
@@ -184,7 +184,7 @@ function buyItem(p, store, k, base) {
   p.hap += gained;
   if (ITEMS[k].edu && !(have)) p.extraEdu += ITEMS[k].edu;
   p.items[k] = {q, paid: cost + (have ? have.paid : 0)};
-  return {ok: true, msg: 'You bought a ' + ITEMS[k].n + '! (+' + gained + ' happiness)'};
+  return {ok: true, msg: 'You bought ' + (/^[AEIOU]/i.test(ITEMS[k].n) ? 'an ' : 'a ') + ITEMS[k].n + '! (+' + gained + ' happiness)'};
 }
 function buyClothes(p, c) {
   const cost = price('qt' + c.k, c.base);
@@ -206,7 +206,7 @@ function spendTime(p, t) {
 function doWork(p) {
   const job = curJob(p);
   if (!job) return {ok: false, msg: 'You have no job.'};
-  const req = jobReq(job.base, job.idx);
+  const req = jobReq(job.emp, job.idx);
   if (bestClothes(p) < req.cloth) return {ok: false, msg: 'You need ' + CLOTH_NAMES[req.cloth] + ' clothes to work here!'};
   if (p.time < 1) return {ok: false, msg: 'No time left to work.'};
   // A full shift is 6 units; with less time left you work a shorter shift, paid by the hour.
@@ -225,11 +225,11 @@ function doWork(p) {
   return {ok: true, msg};
 }
 function applyJob(p, emp, idx) {
-  const j = EMP[emp].jobs[idx], req = jobReq(j[1], idx);
+  const j = EMP[emp].jobs[idx], req = jobReq(emp, idx);
   const cur = curJob(p);
   if (cur && cur.emp === emp && p.job.idx === idx) return {ok: false, msg: 'You already have that job.'};
   // Clothes are checked when you go to work, not when you apply.
-  if (p.degrees.length < req.deg) return {ok: false, msg: 'Not enough education'};
+  if (!hasDegrees(p, req.degs)) return {ok: false, msg: 'Not enough education'};
   if (p.exp < req.exp) return {ok: false, msg: 'Not enough experience'};
   p.job = {emp, idx};
   return {ok: true, msg: 'Congratulations! You are hired as ' + j[0] + ' for $' + j[1] + '/hr.'};
@@ -242,6 +242,7 @@ function doRelax(p) {
   const g = Math.max(1, Math.round(relaxGain(p) * hrs / CFG.relaxTime)); p.hap += g;
   return {ok: true, msg: 'You relax at home. (+' + g + ' happiness)'};
 }
+function hasDegrees(p, degs) { return degs.every(k => p.degrees.includes(k)); }
 function availableDegrees(p) {
   return DEGREES.map((d, i) => ({d, i})).filter(x => !p.degrees.includes(x.d.k) && (!x.d.pre || p.degrees.includes(x.d.pre)));
 }
@@ -265,13 +266,20 @@ function doStudy(p, k) {
   const hrs = Math.min(CFG.shiftTimeStudy, p.time);
   p.time -= hrs;
   p.progress[k] = (p.progress[k] || 0) + hrs / CFG.shiftTimeStudy;
-  if (p.progress[k] >= CFG.classesPerDegree) {
-    p.progress[k] = CFG.classesPerDegree;
+  const need = classesNeeded(p);
+  if (p.progress[k] >= need) {
+    p.progress[k] = need;
     return {ok: true, degree: d.n, k, msg: 'Congratulations! You earned your ' + d.n + ' degree!'};   // caller plays the diploma, then calls finishDegree
   }
   return {ok: true, msg: d.n + ': ' + classesLeft(p, k) + ' to go'};
 }
-function classesLeft(p, k) { return Math.max(0, CFG.classesPerDegree - Math.floor(p.progress[k] || 0)); }
+// Classes a degree takes: a computer cuts it by one, and so does owning the whole library (encyclopedia, dictionary and atlas).
+// Checked as you study, so buying or losing the items counts at once.
+function hasLibrary(p) { return LIBRARY.every(k => p.items[k]); }
+function classesNeeded(p) {
+  return CFG.classesPerDegree - (p.items.computer ? CFG.computerClassCut : 0) - (hasLibrary(p) ? CFG.libraryClassCut : 0);
+}
+function classesLeft(p, k) { return Math.max(0, classesNeeded(p) - Math.floor(p.progress[k] || 0)); }
 function finishDegree(p, k) { p.degrees.push(k); delete p.progress[k]; delete p.courses[k]; }
 
 // ---- weekend --------------------------------------------------------------

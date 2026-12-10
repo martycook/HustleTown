@@ -327,10 +327,8 @@ PLACE.employ = p => {
   banner(PX, PY, PW, 22, '#1c5c3c', 'EMPLOYMENT OFFICE', K.tan, 1);
   const e = EMP[S.sub];
   T(EMP_LABEL[S.sub] + ' Jobs', PX + PW / 2, PY + 25, K.blk, {align: 'c'});
-  let hint = 'Click a job to apply.';
   e.jobs.forEach((j, i) => {
-    const y = PY + 35 + i * 9, rq = jobReq(j[1], i);
-    if (over(PX + 8, y, PW - 16, 9)) hint = i === 0 ? 'Entry level: no requirements' : 'Needs ' + rq.deg + ' degree' + (rq.deg === 1 ? '' : 's') + ', ' + rq.exp + ' shifts';
+    const y = PY + 35 + i * 9;
     const cur = p.job && p.job.emp === S.sub && p.job.idx === i;
     ROW(PX + 8, y, PW - 16, 9, j[0] + (cur ? ' *' : ''), () => {
       const r = applyJob(p, S.sub, i);
@@ -338,7 +336,7 @@ PLACE.employ = p => {
       say(r.msg, [{label: 'OK'}]);
     }, {right: '$' + j[1] + ' Hr.'});
   });
-  T(hint, PX + 8, PY + PH - 23, K.dblu);
+  T('Click a job to apply.', PX + 8, PY + PH - 23, K.dblu);
   BTN(PX + PW - 98, PY + PH - 14, 48, 12, 'BACK', () => { S.sub = null; });
   doneBtn();
 };

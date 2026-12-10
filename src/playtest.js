@@ -70,12 +70,12 @@
     // food
     if (alive() && p.food < foodCap(p) && p.cash > 80 && go('market')) act(buyFood(p, 1, price('food0', 58)));
     // pick the best job we qualify for AND can dress for, buying the clothes first
-    const need = (j, i) => jobReq(j, i).cloth;
+    const need = (e, i) => jobReq(e, i).cloth;
     const clothCost = lvl => lvl < 0 ? 0 : price('clothes' + lvl, CLOTH[lvl].base);
     if (alive() && (p.jobCheck = (p.jobCheck || 0) + 1) % 2 === 1) {
       let best = null;
       EMP_ORDER.forEach(e => EMP[e].jobs.forEach((j, i) => {
-        const req = jobReq(j[1], i); if (p.degrees.length < req.deg || p.exp < req.exp) return;
+        const req = jobReq(e, i); if (!hasDegrees(p, req.degs) || p.exp < req.exp) return;
         if (req.cloth > bestClothes(p) && p.cash < clothCost(req.cloth) + 80) return;      // can't dress for it yet
         if (!best || j[1] > best.w) best = {e, i, w: j[1], cl: req.cloth};
       }));
@@ -86,10 +86,10 @@
       }
     }
     // keep the clothes for the current job from wearing out
-    { const j = curJob(p); if (alive() && j) { const cl = need(j.wage, j.idx); if (cl > bestClothes(p) && p.cash >= clothCost(cl) && go('qt')) act(buyClothes(p, CLOTH[cl]));
+    { const j = curJob(p); if (alive() && j) { const cl = need(j.emp, j.idx); if (cl > bestClothes(p) && p.cash >= clothCost(cl) && go('qt')) act(buyClothes(p, CLOTH[cl]));
         else if (cl > bestClothes(p) && alive() && go('employ')) { S = {scr: 'loc', id: 'employ', sub: 'zmart'}; render(); act(applyJob(p, 'zmart', 0)); } } }   // can't afford the clothes: fall back to an entry-level job
     // study
-    const sess = Math.min(6, p.degrees.length < 8 ? 6 : 0);
+    const sess = Math.min(6, p.degrees.length < DEGREES.length ? 6 : 0);
     if (alive() && sess && p.cash > 200 && go('hitech')) {
       for (let i = 0; i < sess + 1 && alive() && p.time >= 5; i++) {
         let c = Object.keys(p.courses)[0];

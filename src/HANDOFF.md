@@ -7,8 +7,8 @@ Renamed brands (see `THEME`, `LOCS`, `EMP_LABEL` in `js/data.js`): Smith is the 
 
 ## Game summary
 - 1-4 hot-seat human players plus an optional AI rival (Smith). Each player has 60 time units a week.
-- Four goals per player, each 10-100 (total 40-400, default 50 each): net worth (w), happiness (h), education (e, 12.5 per degree), career (c, wage*100/26).
-- Smith's progress is rate-based (`jonesWeek` in `logic.js`), not simulated. Difficulty rates: easy 4.3, fair 6.2, broke 8.2, times a per-game `skill` of 0.86-1.14.
+- Four goals per player, each 10-100 (total 40-400, default 50 each): net worth (w), happiness (h), education (e, 1 + 9 per degree, so all 11 degrees make 100), career (c, wage*100/26).
+- Smith's progress is rate-based (`jonesWeek` in `logic.js`), not simulated. Difficulty rates: easy 3.9, fair 5.6, broke 7.4 (scaled down when education moved to 11 degrees), times a per-game `skill` of 0.86-1.14.
 - Weekend: flavour event, interest, food and spoilage, sickness, clothes wear, appliance breakage, pickpocket/burglary, layoff, pawn deadlines, rent and eviction.
 
 ## Files (`game/js`, loaded in this order by index.html)
@@ -41,8 +41,8 @@ Open `index.html#<name>`:
 Tests write results to `<pre id="playout">`; read with `chrome --headless=new --dump-dom ... --virtual-time-budget=...`. Screenshots: `--screenshot=...` with `--window-size=960,750`.
 
 ## Balance reference
-- A strong planning bot reaches 50/50/50/50 around week 27 median (best 20-24, most 20-48), including raises and events.
-- Smith (fair): week 29-41, median ~35. Easy: 43-61, median ~50. Go-for-broke: 23-30, median ~26.
+- A strong planning bot reaches 50/50/50/50 around week 30 median (best 25-26, most 25-45); the 50 education goal now needs 5-6 degrees.
+- Smith (fair): week 32-45, median ~37. Easy: 46-65, median ~56. Go-for-broke: 24-34, median ~30.
 - Sickness: ~50% when food spoils, ~3% otherwise (halved at happiness 30+). Doctor $40-90 x economy, 8-12 time lost.
 
 ## Decisions to keep
@@ -55,5 +55,7 @@ Tests write results to `<pre id="playout">`; read with `chrome --headless=new --
 ## Known gaps and ideas
 - Done: 20 random weekly headlines (`HEADLINES`, never the same twice in a row, `pickHeadline`), and doctor/clinic flavour lines (`DOCTOR_LINES`, `CLINIC_LINES`). The weekend card holds about 8 short lines, so keep new text brief.
 - Done: weekend random events (`EVENTS`, `weekendEvent`, `CFG.eventChance`), job raises ($1/hr per 25 shifts at one job, max 3; `curJob` returns `base` and raised `wage`, and `jobReq` must be given `base`), Employee of the Month bonus (`weekendPerformance`), stock-tip headlines (`STOCK_NEWS`, `G.tip`: the headline foretells next week's move, right 80% of the time), and a "Continue Game" title button. Restoring a save deletes it (`restoreGame` clears it after `startTurn`); the game autosaves again at the start of each later week.
+- Degrees follow the Jones in the Fast Lane wiki: 11 degrees (`DEGREES`; only Jr. College and Trade School open at the start; chains jr>bus, jr>acad>grad>postdoc>research>publish, trade>etech, trade>preeng>eng). Jobs name the specific degrees they need as a third element in `EMP` (`jobReq(emp, idx).degs`, `hasDegrees`); most jobs need none and the top ones need two. Not copied from the wiki: its Dependability stat and "No Openings" refusal.
+- Study shortcuts: a degree takes 10 classes, minus 1 for owning a computer and minus 1 for owning the whole library (encyclopedia, dictionary and atlas from Penny's); `classesNeeded` in `logic.js`, amounts in `CFG`. The encyclopedia and computer also still give +4 education points when first bought (`edu` in `ITEMS`).
 - Bank, broker and pawn rules now live in `logic.js` (`bankDeposit`, `applyLoan`, `buyShare`, `pawnItem`, `redeemItem`, `buyPawned`, ...), with their numbers in `CFG`; `places.js` only displays the results.
 - No module system (plain globals, plain `<script>` tags, no build step). Goal: the game launches by opening `index.html` in any browser with no web server. ES modules and `fetch` of local files are blocked on `file://`, so do not introduce them.

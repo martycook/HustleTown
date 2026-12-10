@@ -23,6 +23,8 @@ const CFG = {
   startRent: 325,
   startRentDue: 4,
   classesPerDegree: 10,
+  computerClassCut: 1,   // owning a computer takes this many classes off every degree
+  libraryClassCut: 1,    // so does owning the encyclopedia, dictionary and atlas together (LIBRARY)
   hungerPenalty: 10,     // time units lost the week after going hungry
   sickSpoiled: 0.5,      // chance of food poisoning when food spoils (no room in the fridge)
   sickRandom: 0.03,      // chance of a plain illness any weekend (halved when happy)
@@ -78,16 +80,17 @@ const LOCS = {
 };
 
 // Jobs: [title, hourly wage]. Listed lowest to highest.
+// Jobs: [title, wage per hour, degrees needed]. Most jobs need none; the best-paying need one or two specific degrees.
 const EMP = {
-  zmart:   {name:'Discount Store',   jobs:[['Clerk',4],['Assistant Manager',6],['Manager',7]]},
-  monolith:{name:'Burger Joint',     jobs:[['Fry Cook',4],['Cashier',5],['Assistant Manager',7],['Manager',9]]},
-  qt:      {name:'Clothing Store',   jobs:[['Salesperson',7],['Assistant Manager',9],['Manager',12]]},
-  socket:  {name:'Appliance Store',  jobs:[['Salesperson',5],['Electronics Repair',11],['Manager',14]]},
-  hitech:  {name:'University',       jobs:[['Janitor',5],["Teacher's Aide",8],['Teacher',14],['Professor',19]]},
-  factory: {name:'Factory',          jobs:[['Janitor',7],['Assembly Worker',8],['Secretary',9],["Machinist's Helper",10],['Executive Secretary',19],['Machinist',20],['Department Manager',23],['Engineer',24],['General Manager',26]]},
-  bank:    {name:'Bank',             jobs:[['Janitor',6],['Teller',10],['Assistant Manager',14],['Manager',20],['Investment Broker',23]]},
-  market:  {name:"Brown's Market",   jobs:[['Stock Clerk',5],['Checker',6],['Butcher',9],['Manager',13]]},
-  rent:    {name:'Rent Office',      jobs:[['Maintenance',6],['Secretary',8],['Leasing Agent',11],['Manager',15]]}
+  zmart:   {name:'Discount Store',   jobs:[['Clerk',4],['Assistant Manager',6],['Manager',7,['jr']]]},
+  monolith:{name:'Burger Joint',     jobs:[['Fry Cook',4],['Cashier',5],['Assistant Manager',7],['Manager',9,['jr']]]},
+  qt:      {name:'Clothing Store',   jobs:[['Salesperson',7],['Assistant Manager',9,['jr']],['Manager',12,['bus']]]},
+  socket:  {name:'Appliance Store',  jobs:[['Salesperson',5],['Electronics Repair',11,['etech']],['Manager',14,['jr','etech']]]},
+  hitech:  {name:'University',       jobs:[['Janitor',5],["Teacher's Aide",8],['Teacher',14,['acad']],['Professor',19,['research']]]},
+  factory: {name:'Factory',          jobs:[['Janitor',7],['Assembly Worker',8,['trade']],['Secretary',9,['jr']],["Machinist's Helper",10,['preeng']],['Executive Secretary',19,['bus']],['Machinist',20,['eng']],['Department Manager',23,['jr','eng']],['Engineer',24,['jr','eng']],['General Manager',26,['bus','eng']]]},
+  bank:    {name:'Bank',             jobs:[['Janitor',6],['Teller',10,['jr']],['Assistant Manager',14,['bus']],['Manager',20,['bus']],['Investment Broker',23,['bus','acad']]]},
+  market:  {name:"Brown's Market",   jobs:[['Stock Clerk',5],['Checker',6],['Butcher',9,['trade']],['Manager',13,['jr']]]},
+  rent:    {name:'Rent Office',      jobs:[['Maintenance',6],['Secretary',8],['Leasing Agent',11],['Manager',15,['jr']]]}
 };
 const EMP_ORDER = ['zmart','monolith','qt','socket','hitech','factory','bank','market','rent'];
 const EMP_LABEL = {zmart:"Penny's Discount",monolith:'Titan Burgers',qt:'Snazzy Threads',socket:'Volt City',hitech:'Hi-Tech University',factory:'Factory',bank:'Bank',market:"Brown's Market",rent:'Rent Office'};
@@ -99,14 +102,16 @@ const CLOTH = [
   {k:'business',n:'Business Suit',  base:312, dur:20, hap:5}
 ];
 
-// What a job needs: clothes level, degrees completed, shifts worked.
-function jobReq(wage, idx) {
+// What a job needs: clothes level, shifts worked, and the specific degrees (degs).
+function jobReq(emp, idx) {
+  const j = EMP[emp].jobs[idx], wage = j[1];
+  const degs = j[2] || [];
   // the first (entry-level) job at every employer needs nothing
-  if (idx === 0) return {cloth: -1, deg: 0, exp: 0};
+  if (idx === 0) return {cloth: -1, exp: 0, degs};
   return {
     cloth: wage <= 8 ? 0 : (wage <= 16 ? 1 : 2),
-    deg:   Math.max(0, Math.floor((wage - 5) / 4)),
-    exp:   Math.max(0, Math.round((wage - 4) * 0.9))
+    exp:   Math.max(0, Math.round((wage - 4) * 0.9)),
+    degs
   };
 }
 
@@ -122,28 +127,35 @@ const ITEMS = {
   micro:   {n:'Microwave',    hap:[0,2,4],  icon:'micro'},
   hottub:  {n:'Hot Tub',      hap:[0,5,10], icon:'tub'},
   computer:{n:'Computer',     hap:[0,4,8],  icon:'computer', edu:4},
-  encyc:   {n:'Encyclopedia', hap:[0,3,3],  icon:'books', edu:4}
+  encyc:   {n:'Encyclopedia', hap:[0,3,3],  icon:'books', edu:4},
+  dict:    {n:'Dictionary',   hap:[0,2,2],  icon:'books'},
+  atlas:   {n:'Atlas',        hap:[0,2,2],  icon:'books'}
 };
 // Stores: base prices (the weekly price is base * economy * a small random wobble)
 const STORES = {
   socket: {q:2, stock:[['fridge',928],['freezer',543],['stove',604],['ctv',556],['vcr',352],['stereo',436],['micro',349],['hottub',1330],['computer',1694]]},
-  zmart:  {q:1, stock:[['fridge',780],['stereo',390],['bwtv',135],['encyc',584]],
+  zmart:  {q:1, stock:[['fridge',780],['stereo',390],['bwtv',135],['encyc',584],['dict',120],['atlas',185]],
            events:[['baseball','Baseball Tickets',55,4],['theatre','Theatre Tickets',36,3]]}
 };
 const FOOD = [[1,58],[2,106],[4,201]];
 const BURGERS = [['Hamburgers',83],['Cheeseburger',94],['Astro Chicken',131],['Fries',68],['Shakes',108],['Colas',73]];
 
+// The 11 degrees and what each needs first (pre). Only Jr. College and Trade School are open at the start.
 const DEGREES = [
-  {k:'trade', n:'Trade School',     pre:null},
-  {k:'jr',    n:'Jr. College',      pre:null},
-  {k:'etech', n:'Electronics Tech', pre:'trade'},
-  {k:'preeng',n:'Pre-Engineering',  pre:'jr'},
-  {k:'bus',   n:'Business Admin',   pre:'jr'},
-  {k:'eng',   n:'Engineering',      pre:'preeng'},
-  {k:'acad',  n:'Academic',         pre:'bus'},
-  {k:'grad',  n:'Post-Graduate',    pre:'acad'}
+  {k:'jr',      n:'Jr. College',      pre:null},
+  {k:'trade',   n:'Trade School',     pre:null},
+  {k:'bus',     n:'Business Admin',   pre:'jr'},
+  {k:'acad',    n:'Academic',         pre:'jr'},
+  {k:'etech',   n:'Electronics Tech', pre:'trade'},
+  {k:'preeng',  n:'Pre-Engineering',  pre:'trade'},
+  {k:'eng',     n:'Engineering',      pre:'preeng'},
+  {k:'grad',    n:'Graduate School',  pre:'acad'},
+  {k:'postdoc', n:'Post-Doctoral',    pre:'grad'},
+  {k:'research',n:'Research',         pre:'postdoc'},
+  {k:'publish', n:'Publishing',       pre:'research'}
 ];
-const EDU_PER_DEGREE = 12.5;
+const EDU_BASE = 1, EDU_PER_DEGREE = 9;   // education points = 1 + 9 x degrees (+ bonuses from items), so all 11 degrees make 100
+const LIBRARY = ['encyc', 'dict', 'atlas'];   // own all three to cut classes (see classesNeeded)
 
 const STOCKS = [{n:'TECHCO',p:40},{n:'RETAIL',p:25},{n:'GOLDEX',p:60}];
 
