@@ -44,7 +44,7 @@ const CFG = {
   breakMinCash: 500,
   repairShare: [1 / 20, 1 / 4], // a repair costs this share of the price paid
   repairHapLoss: 1,
-  zmartStockChance: 0.6, // chance each week that Penny's has a given appliance
+  zmartPick: 6,          // items on sale at Penny's, chosen at random at the start of every player's turn (wiki: Z-Mart)
   cookHap: 1,            // stove or microwave: happiness at the start of each turn (not both)
   burglaryItemChance: 1 / 4, // once a burglary triggers, each type of durable you own is stolen with this chance
   relaxMin: 10, relaxMax: 50, relaxStart: 10, relaxGain: 3, relaxDecay: 1, // Relaxation stat: burglary chance is 1/(relaxation+1)
@@ -120,7 +120,8 @@ const LOCS = {
 // Jobs: [title, hourly wage]. Listed lowest to highest.
 // Jobs: [title, wage per hour, degrees needed]. Most jobs need none; the best-paying need one or two specific degrees.
 const EMP = {
-  zmart:   {name:'Discount Store',   jobs:[['Clerk',4],['Assistant Manager',6],['Manager',7,['jr']]]},
+  // Z-Mart jobs follow the wiki: wage, shifts of experience, degrees and uniform (dependability needed equals the experience needed).
+  zmart:   {name:'Discount Store',   jobs:[['Clerk',5,[],{exp:10,cloth:0}],['Assistant Manager',7,[],{exp:20,cloth:1}],['Manager',8,['jr'],{exp:30,cloth:2}]]},
   // Titan Burgers jobs follow the wiki: wage, shifts of experience, degrees and uniform (dependability needed equals the experience needed).
   monolith:{name:'Burger Joint',     jobs:[['Cook',5,[],{exp:0,cloth:0}],['Clerk',6,[],{exp:10,cloth:0}],['Assistant Manager',7,[],{exp:20,cloth:0}],['Manager',8,['jr'],{exp:30,cloth:1}]]},
   qt:      {name:'Clothing Store',   jobs:[['Salesperson',7],['Assistant Manager',9,['jr']],['Manager',12,['bus']]]},
@@ -138,6 +139,7 @@ const EMP = {
 const EMP_ORDER = ['zmart','monolith','qt','socket','hitech','factory','bank','market','rent'];
 const EMP_LABEL = {zmart:"Penny's Discount",monolith:'Titan Burgers',qt:'Snazzy Threads',socket:'Volt City',hitech:'Hi-Tech University',factory:'Factory',bank:'Bank',market:"Black's Market",rent:'Rent Office'};
 
+const ZCLOTH = {casual: 35, dress: 90};   // Penny's prices for clothes (wiki); no business suit there
 const CLOTH_NAMES = ['casual','dress','business'];
 const CLOTH = [
   {k:'casual',  n:'Casual Clothes', base:77,  dur:12, hap:0},
@@ -179,13 +181,15 @@ const ITEMS = {
 // Stores: base prices (the weekly price is base * economy * a small random wobble)
 const STORES = {
   socket: {q:2, stock:[['fridge',876],['freezer',513],['stove',570],['ctv',525],['vcr',333],['stereo',412],['micro',330],['hottub',1255],['computer',1599]]},
-  zmart:  {q:1, stock:[['fridge',650],['stove',490],['ctv',450],['vcr',250],['bwtv',110],['stereo',450],['micro',220],['encyc',584],['dict',120],['atlas',185]],
-           events:[['baseball','Baseball Tickets',55,2],['theatre','Theatre Tickets',36,2]]}
+  // Penny's follows the wiki: 6 of these are on sale each turn (see rollZmart). Clothes use CLOTH with ZCLOTH prices.
+  zmart:  {q:1, stock:[['fridge',650],['stove',490],['ctv',349],['vcr',250],['bwtv',110],['stereo',450],['micro',220],['encyc',475],['dict',70],['atlas',55]],
+           events:[['baseball','Baseball Tickets',45,2],['theatre','Theatre Tickets',30,2],['concert','Concert Tickets',40,2]],
+           junk:[['dogfood','Dog Food',18,1],['8track','8-Track Player',75,1],['capote','Works of Capote',100,2]]}   // [id, name, price, happiness lost]
 };
 // Happiness for buying an item you do not already own, by store (wiki).
 const BUYHAP = {
   socket: {fridge: 1, freezer: 2, stove: 1, ctv: 2, vcr: 2, stereo: 2, micro: 2, hottub: 3, computer: 3},
-  zmart:  {fridge: 1, stove: 1, ctv: 1, bwtv: 1, vcr: 1, stereo: 1, micro: 1, encyc: 1, dict: 1, atlas: 1}
+  zmart:  {fridge: 1, stove: 1, ctv: 1, bwtv: 0, vcr: 1, stereo: 1, micro: 1, encyc: 1, dict: 1, atlas: 1}
 };
 const FOOD = [[1,55],[2,100],[4,190]];   // Black's Market Fresh Food: weeks, base price (+1 happiness per week bought, first purchase a turn)
 // [name, base price, happiness, kind]: fast food (feeds you; one happiness bonus a turn) and soft drinks (first one a turn counts).

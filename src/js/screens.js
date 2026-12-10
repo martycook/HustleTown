@@ -560,6 +560,7 @@ function startTurn() {
   TOAST = null;
   const p = P_();
   if (p.won) { return nextPlayer(); }
+  rollZmart();
   const wiped = beginTurn(p), note = p.crashNote; p.crashNote = null;
   const made = computerIncome(p);
   cookingHap(p);

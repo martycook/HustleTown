@@ -81,14 +81,21 @@ function foodCap(p) { return p.items.fridge ? (p.items.freezer ? 12 : 6) : 1; } 
 function refreshPrices() {
   Object.keys(STORES).forEach(s => {
     STORES[s].stock.forEach(it => { G.mult[s + it[0]] = rnd(0.92, 1.12); });
-    if (s === 'zmart') { G.zout = {}; STORES[s].stock.forEach(it => { if (it[0] !== 'computer' && !LIBRARY.includes(it[0]) && Math.random() >= CFG.zmartStockChance) G.zout[it[0]] = true; }); }   // appliances turn up at random
     (STORES[s].events || []).forEach(it => { G.mult[s + it[0]] = rnd(0.9, 1.15); });
   });
-  CLOTH.forEach(c => { G.mult['qt' + c.k] = rnd(0.92, 1.12); });
+  CLOTH.forEach(c => { G.mult['qt' + c.k] = rnd(0.92, 1.12); G.mult['zmart' + c.k] = rnd(0.92, 1.12); });
+  STORES.zmart.junk.forEach(j => { G.mult['zmart' + j[0]] = rnd(0.92, 1.12); });
   FOOD.forEach((f, i) => { G.mult['food' + i] = rnd(0.94, 1.08); });
   BURGERS.forEach((b, i) => { G.mult['burger' + i] = rnd(0.9, 1.15); });
   ['lowcost', 'security'].forEach(k => { G.mult['rent' + k] = rnd(0.95, 1.08); });
   G.mult.fee = rnd(0.95, 1.1);
+}
+// Wiki: at the start of each player's turn 6 of the 18 things Penny's sells are put on sale, and stay until the next player's turn.
+function rollZmart() {
+  const z = STORES.zmart;
+  const all = z.stock.map(i => 'i:' + i[0]).concat(Object.keys(ZCLOTH).map(k => 'c:' + k), z.events.map(e => 't:' + e[0]), z.junk.map(j => 'j:' + j[0]));
+  for (let i = all.length - 1; i > 0; i--) { const j = ri(0, i); [all[i], all[j]] = [all[j], all[i]]; }
+  G.zstock = all.slice(0, CFG.zmartPick);
 }
 function price(key, base) { return Math.max(1, Math.round(base * G.eco * (G.mult[key] || 1))); }
 function rentQuote(k) { return Math.round((k === 'security' ? CFG.securityRent : 380) * G.eco * (G.mult['rent' + k] || 1)); }
@@ -192,12 +199,13 @@ function buyItem(p, store, k, base) {
   p.items[k] = {q, paid: cost + (have ? have.paid : 0), last: cost, brk: store === 'socket' ? CFG.breakSocket : CFG.breakUsed};
   return {ok: true, msg: 'You bought ' + (/^[AEIOU]/i.test(ITEMS[k].n) ? 'an ' : 'a ') + ITEMS[k].n + '!' + (gained ? ' (+' + gained + ' happiness)' : '')};
 }
-function buyClothes(p, c) {
-  const cost = price('qt' + c.k, c.base);
+function buyClothes(p, c, shop) {
+  const z = shop === 'zmart', cost = z ? price('zmart' + c.k, ZCLOTH[c.k]) : price('qt' + c.k, c.base);
   if (!pay(p, cost)) return {ok: false, msg: "You can't afford that."};
+  const hap = z ? (p.clothes[c.k] > 0 ? 0 : 1) : c.hap;   // Penny's: +1 only when you own none of that kind
   p.clothes[c.k] = c.dur;
   let m = 'You bought ' + c.n.toLowerCase() + '.';
-  if (c.hap) { p.hap += c.hap; m += ' (+' + c.hap + ' happiness)'; }   // every purchase counts
+  if (hap) { p.hap += hap; m += ' (+' + hap + ' happiness)'; }   // every purchase at Snazzy counts
   return {ok: true, msg: m};
 }
 function buyFood(p, weeks, cost) {

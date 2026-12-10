@@ -45,13 +45,21 @@ function store(id, title, bg, tbg, tfg, rows, o) {
 // ---- Penny's Discount ------------------------------------------------------
 PLACE.zmart = p => {
   const def = STORES.zmart, rows = [];
+  if (!G.zstock) rollZmart();
+  const on = k => G.zstock.includes(k);
   def.stock.forEach(it => {
-    if (G.zout && G.zout[it[0]]) return;
+    if (!on('i:' + it[0])) return;
     const c = price('zmart' + it[0], it[1]);
     rows.push({label: ITEMS[it[0]].n, price: '$' + c, fn: () => buyThen(c, ITEMS[it[0]].n, () => {
       const r = buyItem(p, 'zmart', it[0], it[1]); if (r.ok) Snd.buy(); afterAction(r); })});
   });
+  CLOTH.forEach(cl => {
+    if (!on('c:' + cl.k)) return;
+    const c = price('zmart' + cl.k, ZCLOTH[cl.k]);
+    rows.push({label: cl.n, price: '$' + c, fn: () => buyThen(c, cl.n, () => { const r = buyClothes(p, cl, 'zmart'); if (r.ok) Snd.buy(); afterAction(r); })});
+  });
   def.events.forEach(ev => {
+    if (!on('t:' + ev[0])) return;
     const c = price('zmart' + ev[0], ev[2]);
     rows.push({label: ev[1], price: '$' + c, fn: () => {
       if (p.cash < c) return afterAction({ok: false, msg: "You can't afford that."});
@@ -61,6 +69,15 @@ PLACE.zmart = p => {
       const bonus = p.ticketHap[ev[0]] ? 0 : ev[3]; p.ticketHap[ev[0]] = true; p.hap += bonus;   // first ticket of each kind a turn
       Snd.buy(); afterAction({ok: true, msg: 'You had fun!' + (bonus ? ' (+' + bonus + ' happiness)' : '')});
     }});
+  });
+  def.junk.forEach(j => {
+    if (!on('j:' + j[0])) return;
+    const c = price('zmart' + j[0], j[2]);
+    rows.push({label: j[1], price: '$' + c, fn: () => buyThen(c, j[1], () => {
+      if (p.cash < c) return afterAction({ok: false, msg: "You can't afford that."});
+      p.cash -= c; loseHap(p, j[3]); Snd.buy();   // junk: it only lowers happiness
+      afterAction({ok: true, msg: 'You bought ' + j[1] + '. What a waste. (-' + j[3] + ' happiness)'});
+    })});
   });
   store('zmart', "PENNY'S", '#7cd8b0', '#c83c3c', K.wht, rows, {icon: 'tv'});
 };
