@@ -15,7 +15,7 @@ function newPlayer(id, ch) {
     cash: CFG.startCash, bank: 0, loan: 0, loanDue: 0, defaults: 0, shares: [0, 0, 0],
     goal: {w: 50, h: 50, e: 50, c: 50},
     hap: 0, items: {}, pawned: [],
-    food: 0, ateOut: false, foodHap: false, drinkHap: false, freshHap: false, lotHap: false, tickets: 0, hungry: false, sick: 0,
+    food: 0, ateOut: false, foodHap: false, drinkHap: false, freshHap: false, lotHap: false, tickets: 0, tix: {}, hungry: false, sick: 0,
     clothes: {casual: 8, dress: 0, business: 0},
     degrees: [], credits: 0, courses: {}, progress: {},
     job: null, exp: 0, dep: 0, refused: {},
@@ -192,11 +192,11 @@ function pay(p, amt) { if (p.cash < amt) return false; p.cash -= amt; return tru
 function buyItem(p, store, k, base) {
   const q = STORES[store].q, cost = price(store + k, base);
   const have = p.items[k];
-  if (have && have.q >= q) return {ok: false, msg: 'You already have one of those.'};
   if (!pay(p, cost)) return {ok: false, msg: "You can't afford that."};
   const gained = have ? 0 : BUYHAP[store][k];   // only a first purchase makes you happier
   p.hap += gained;
-  p.items[k] = {q, paid: cost + (have ? have.paid : 0), last: cost, brk: store === 'socket' ? CFG.breakSocket : CFG.breakUsed};
+  const nq = have ? Math.max(have.q, q) : q;   // extra copies add to your assets; the better one's quality stays
+  p.items[k] = {q: nq, paid: cost + (have ? have.paid : 0), last: cost, brk: nq >= 2 ? CFG.breakSocket : CFG.breakUsed};
   return {ok: true, msg: 'You bought ' + (/^[AEIOU]/i.test(ITEMS[k].n) ? 'an ' : 'a ') + ITEMS[k].n + '!' + (gained ? ' (+' + gained + ' happiness)' : '')};
 }
 function buyClothes(p, c, shop) {
@@ -330,7 +330,19 @@ function finishDegree(p, k) { p.hap += CFG.gradHap; p.degrees.push(k); delete p.
 const loseHap = (p, n) => { p.hap = Math.max(0, p.hap - n); };
 const addPage = (pages, title, text, sound) => pages.push({title, text, sound});
 
+// Wiki: owning any Baseball, Theatre or Concert ticket makes the next weekend that kind of outing (costing $15-$55);
+// every ticket of that kind is used up and the other kinds are kept for a later weekend.
+const TIX_OUTING = {baseball: ['Take Me Out to the Ball Game', 'You used your baseball tickets and watched the home team lose in extra innings.'],
+  theatre: ['Curtain Call', 'You used your theatre tickets and sat through a three-act drama about a lighthouse.'],
+  concert: ['Rock On!', 'You used your concert tickets and your ears rang until Tuesday.']};
 function weekendFlavour(p, pages) {
+  const have = Object.keys(p.tix || {}).filter(k => p.tix[k] > 0);
+  if (have.length) {
+    const k = pick(have), cost = Math.min(ri(15, 55), p.cash);
+    delete p.tix[k]; p.cash -= cost; p.hap += 3;
+    addPage(pages, TIX_OUTING[k][0], TIX_OUTING[k][1] + '\n\nYou spent $' + cost + ' on snacks and parking. (+3 happiness)', 'week');
+    return;
+  }
   const ev = pick(WEEKENDS);
   const cost = Math.min(ri(ev.c[0], ev.c[1]), p.cash);
   p.cash -= cost; p.hap += ev.h;
@@ -390,8 +402,8 @@ function weekendWear(p, pages) {
     if (p.clothes[c.k] > 0 && --p.clothes[c.k] === 0) addPage(pages, 'Worn Out', 'Your ' + c.n.toLowerCase() + ' have worn out!', 'no');
   });
 }
-// Appliances the burglar leaves alone (like the computer).
-const BURGLAR_PROOF = ['fridge', 'freezer', 'stove', 'encyc', 'dict', 'atlas'];
+// Durables Wild Willy cannot steal.
+const BURGLAR_PROOF = ['fridge', 'freezer', 'stove', 'hottub', 'encyc', 'dict', 'atlas'];
 function weekendCrime(p, pages) {
   const risk = p.home === 'security' ? CFG.thiefSecure : CFG.thiefLowCost;
   if (p.cash >= CFG.thiefMinCash && Math.random() < risk) {

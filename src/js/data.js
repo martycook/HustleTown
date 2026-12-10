@@ -142,9 +142,9 @@ const EMP_LABEL = {zmart:"Penny's Discount",monolith:'Titan Burgers',qt:'Snazzy 
 const ZCLOTH = {casual: 35, dress: 90};   // Penny's prices for clothes (wiki); no business suit there
 const CLOTH_NAMES = ['casual','dress','business'];
 const CLOTH = [
-  {k:'casual',  n:'Casual Clothes', base:77,  dur:12, hap:0},
-  {k:'dress',   n:'Dress Clothes',  base:132, dur:16, hap:1},
-  {k:'business',n:'Business Suit',  base:312, dur:20, hap:2}
+  {k:'casual',  n:'Casual Clothes', base:73,  dur:12, hap:0},
+  {k:'dress',   n:'Dress Clothes',  base:125, dur:16, hap:1},
+  {k:'business',n:'Business Suit',  base:295, dur:20, hap:2}
 ];
 
 // What a job needs: clothes level, shifts worked, and the specific degrees (degs).
@@ -182,7 +182,7 @@ const ITEMS = {
 const STORES = {
   socket: {q:2, stock:[['fridge',876],['freezer',513],['stove',570],['ctv',525],['vcr',333],['stereo',412],['micro',330],['hottub',1255],['computer',1599]]},
   // Penny's follows the wiki: 6 of these are on sale each turn (see rollZmart). Clothes use CLOTH with ZCLOTH prices.
-  zmart:  {q:1, stock:[['fridge',650],['stove',490],['ctv',349],['vcr',250],['bwtv',110],['stereo',450],['micro',220],['encyc',475],['dict',70],['atlas',55]],
+  zmart:  {q:1, stock:[['fridge',650],['stove',490],['ctv',450],['vcr',250],['bwtv',110],['stereo',450],['micro',220],['encyc',475],['dict',70],['atlas',55]],
            events:[['baseball','Baseball Tickets',45,2],['theatre','Theatre Tickets',30,2],['concert','Concert Tickets',40,2]],
            junk:[['dogfood','Dog Food',18,1],['8track','8-Track Player',75,1],['capote','Works of Capote',100,2]]}   // [id, name, price, happiness lost]
 };

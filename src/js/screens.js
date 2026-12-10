@@ -374,7 +374,8 @@ SCR.stats = () => {
     ['Experience', String(Math.floor(p.exp))], ['Dependability', String(Math.floor(p.dep))],
     ['Food', p.food + ' of ' + foodCap(p) + ' weeks'],
     ['Degrees', degreeText(p)],
-    ['Clothes', ['casual', 'dress', 'business'].filter(k => p.clothes[k] > 0).join(', ') || 'none']
+    ['Clothes', ['casual', 'dress', 'business'].filter(k => p.clothes[k] > 0).join(', ') || 'none'],
+    ['Tickets', Object.keys(p.tix || {}).map(k => k + ' x' + p.tix[k]).join(', ') || 'none']
   ];
   L.forEach((l, i) => { T(l[0], PX + 8, PY + 22 + i * 8, K.blk); T(l[1], PX + PW - 8, PY + 22 + i * 8, K.dblu, {align: 'r'}); });
   if (G.players.length > 1) G.players.forEach((q, i) =>

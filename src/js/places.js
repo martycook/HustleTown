@@ -63,11 +63,10 @@ PLACE.zmart = p => {
     const c = price('zmart' + ev[0], ev[2]);
     rows.push({label: ev[1], price: '$' + c, fn: () => {
       if (p.cash < c) return afterAction({ok: false, msg: "You can't afford that."});
-      if (p.time < 5) return afterAction({ok: false, msg: 'Not enough time.'});
-      p.cash -= c; p.time -= 5;
+      p.cash -= c; p.tix = p.tix || {}; p.tix[ev[0]] = (p.tix[ev[0]] || 0) + 1;   // kept until a weekend uses them
       p.ticketHap = p.ticketHap || {};
       const bonus = p.ticketHap[ev[0]] ? 0 : ev[3]; p.ticketHap[ev[0]] = true; p.hap += bonus;   // first ticket of each kind a turn
-      Snd.buy(); afterAction({ok: true, msg: 'You had fun!' + (bonus ? ' (+' + bonus + ' happiness)' : '')});
+      Snd.buy(); afterAction({ok: true, msg: 'You will use it this weekend.' + (bonus ? ' (+' + bonus + ' happiness)' : '')});
     }});
   });
   def.junk.forEach(j => {
