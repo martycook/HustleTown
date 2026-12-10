@@ -55,7 +55,10 @@ const CFG = {
   tipChance: 0.3,        // chance a week's headline is a stock tip
   pawnResale: 0.6,       // unredeemed pawn goods go on sale at this share of what was paid
   evictionHapLoss: 15,
-  rentPeriod: 4,         // weeks of rent paid at a time
+  rentPeriod: 4,         // weeks in a month; rent is paid, and the Rent Office is open to everyone, in the last week of each
+  extChance: 0.9,        // chance a Rent Extension is approved the first time you ask...
+  extDrop: 0.2,          // ...less this much for every earlier request (min extMin)
+  extMin: 0.1,
   loanInterest: 0.015,
   bankInterest: 0.004
 };
@@ -90,7 +93,8 @@ const EMP = {
   factory: {name:'Factory',          jobs:[['Janitor',7],['Assembly Worker',8,['trade']],['Secretary',9,['jr']],["Machinist's Helper",10,['preeng']],['Executive Secretary',19,['bus']],['Machinist',20,['eng']],['Department Manager',23,['jr','eng']],['Engineer',24,['jr','eng']],['General Manager',26,['bus','eng']]]},
   bank:    {name:'Bank',             jobs:[['Janitor',6],['Teller',10,['jr']],['Assistant Manager',14,['bus']],['Manager',20,['bus']],['Investment Broker',23,['bus','acad']]]},
   market:  {name:"Brown's Market",   jobs:[['Stock Clerk',5],['Checker',6],['Butcher',9,['trade']],['Manager',13,['jr']]]},
-  rent:    {name:'Rent Office',      jobs:[['Maintenance',6],['Secretary',8],['Leasing Agent',11],['Manager',15,['jr']]]}
+  // Rent Office jobs follow the wiki: casual clothes, and the Groundskeeper still needs 10 shifts of experience (4th item overrides jobReq).
+  rent:    {name:'Rent Office',      jobs:[['Groundskeeper',7,[],{exp:10,cloth:0}],['Apartment Manager',9,['jr'],{exp:30,cloth:0}]]}
 };
 const EMP_ORDER = ['zmart','monolith','qt','socket','hitech','factory','bank','market','rent'];
 const EMP_LABEL = {zmart:"Penny's Discount",monolith:'Titan Burgers',qt:'Snazzy Threads',socket:'Volt City',hitech:'Hi-Tech University',factory:'Factory',bank:'Bank',market:"Brown's Market",rent:'Rent Office'};
@@ -106,6 +110,7 @@ const CLOTH = [
 function jobReq(emp, idx) {
   const j = EMP[emp].jobs[idx], wage = j[1];
   const degs = j[2] || [];
+  if (j[3]) return {cloth: j[3].cloth, exp: j[3].exp, degs};   // explicit requirements (taken from the wiki)
   // the first (entry-level) job at every employer needs nothing
   if (idx === 0) return {cloth: -1, exp: 0, degs};
   return {

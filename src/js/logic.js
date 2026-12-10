@@ -389,17 +389,17 @@ function weekendPawn(p, pages) {
 }
 function weekendRent(p, pages) {
   if (G.week >= p.rentDue) {
-    if (!p.grace) {
-      p.grace = true; p.rentDue = G.week + 1;
+    if (!p.grace) {   // the landlord gives one more week, and the Rent Office opens for it
+      p.grace = true; p.rentDue = G.week + 1; p.extWeek = G.week + 1;
       addPage(pages, 'Rent Due!', 'The landlord says your rent is overdue. Pay it at the Rent Office by next week or you will be evicted!', 'no');
     } else {
       Object.keys(p.items).forEach(k => delete p.items[k]);
       p.food = 0; loseHap(p, CFG.evictionHapLoss);
-      p.home = 'lowcost'; p.rentAmt = rentQuote('lowcost'); p.rentDue = G.week + CFG.rentPeriod; p.grace = false;
+      p.home = 'lowcost'; p.rentAmt = rentQuote('lowcost'); p.rentDue = nextRentDue(G.week) + CFG.rentPeriod; p.grace = false; p.extWeek = null;
       addPage(pages, 'Evicted!', 'You were evicted and your belongings were sold! A charity found you a Low-Cost apartment, first month free.', 'sad');
     }
   } else if (G.week >= p.rentDue - 1) {
-    addPage(pages, 'Reminder', 'Your rent is due next week. Pay at the Rent Office!', 'click');
+    addPage(pages, 'Reminder', 'Your rent is due next week, when the Rent Office opens to everyone.', 'click');
   }
 }
 function processWeekend(p) {
@@ -438,17 +438,40 @@ function loadGame() {
 }
 
 // Rent rules (the Rent Office screen only displays these results).
-function payRent(p) {
-  if (p.rentDue - G.week >= CFG.rentPeriod) return {ok: false, msg: 'You are paid up already.'};
+// The Rent Office is open in the last week of each month (to everyone), the week of a Rent Extension,
+// and every week to someone who works there. Its services are only for the first two cases.
+function lastWeekOfMonth() { return G.week % CFG.rentPeriod === 0; }
+function rentServices(p) { return lastWeekOfMonth() || p.extWeek === G.week; }
+function rentOfficeOpen(p) { return rentServices(p) || (!!p.job && p.job.emp === 'rent'); }
+// The month-end week that rent is due after paying a bill due in week d.
+function nextRentDue(d) { return d % CFG.rentPeriod === 0 ? d + CFG.rentPeriod : Math.ceil(d / CFG.rentPeriod) * CFG.rentPeriod; }
+const NO_SERVICE = {ok: false, msg: 'The Rent Office only does business in the last week of the month.'};
+function payRent(p) {   // paying again buys another month
+  if (!rentServices(p)) return NO_SERVICE;
   if (!pay(p, p.rentAmt)) return {ok: false, msg: "You can't afford that."};
-  p.rentDue += CFG.rentPeriod; p.grace = false;
+  p.rentDue = nextRentDue(p.rentDue); p.grace = false;
   return {ok: true, msg: 'Rent paid through week ' + (p.rentDue - 1) + '.'};
 }
-function askMoreTime(p) {
+function extChance(p) { return Math.max(CFG.extMin, CFG.extChance - CFG.extDrop * (p.extAsked || 0)); }
+function askExtension(p) {   // one request a turn; each earlier request makes the next less likely
+  if (!rentServices(p)) return NO_SERVICE;
   if (p.rentDue > G.week) return {ok: false, msg: 'Your rent is not due yet.'};
-  if (p.grace) return {ok: false, msg: 'No! You have had enough time.'};
-  p.grace = true; p.rentDue = G.week + 1;
-  return {ok: true, msg: 'OK. One more week. No more!'};
+  if (p.extTurn === G.week) return {ok: false, msg: 'No! Ask me next week.'};
+  p.extTurn = G.week;
+  const ok = Math.random() < extChance(p);
+  p.extAsked = (p.extAsked || 0) + 1;
+  if (!ok) return {ok: false, msg: 'No! Pay your rent.'};
+  p.grace = true; p.rentDue = G.week + 1; p.extWeek = G.week + 1;
+  return {ok: true, msg: 'OK. One more week. Come back next week.'};
+}
+// Moving costs a month at the new place, plus any rent you still owe on the old one.
+function switchCost(p, k) { return rentQuote(k) + (p.rentDue <= G.week ? p.rentAmt : 0); }
+function switchApartment(p, k) {
+  if (!rentServices(p)) return NO_SERVICE;
+  if (p.home === k) return {ok: false, msg: 'You already live there.'};
+  if (!pay(p, switchCost(p, k))) return {ok: false, msg: "You can't afford that."};
+  p.home = k; p.rentAmt = rentQuote(k); p.rentDue = nextRentDue(G.week); p.grace = false;   // rent paid in advance at the old place is lost
+  return {ok: true, msg: 'Welcome to your new home!'};
 }
 
 // Bank rules (the Bank screen only displays these results).

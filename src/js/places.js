@@ -181,27 +181,49 @@ PLACE.lowcost = PLACE.security = (p, id) => {
 };
 
 // ---- Rent Office ---------------------------------------------------------
+// The outside of the Rent Office, shown when it is closed to you.
+function rentClosed() {
+  ctx.save(); ctx.beginPath(); ctx.rect(PX, PY, PW, PH); ctx.clip();
+  R(PX, PY, PW, PH, '#a8a090');
+  for (let j = 0; j < PH; j += 6) for (let i = (j / 6 & 1) * 6; i < PW; i += 12) R(PX + i, PY + j, 11, 5, '#b4ac9c');
+  R(PX, PY + PH - 12, PW, 12, '#b0a890'); R(PX, PY + PH - 12, PW, 1, K.g3);
+  banner(PX + 30, PY + 6, PW - 60, 24, K.gold, 'RENT OFFICE', K.dred, 2);
+  const dx = PX + 76, dy = PY + 40, dw = 80, dh = PH - 12 - 40;
+  R(dx - 3, dy - 1, dw + 6, dh + 1, K.dbrn); R(dx, dy + 2, dw, dh - 2, '#6c4c30'); R(dx + 38, dy + 2, 4, dh - 2, K.dbrn);
+  R(dx + 33, dy + 46, 3, 8, K.g1); R(dx + 44, dy + 46, 3, 8, K.g1);
+  [[PX + 8, PY + 44], [PX + 8, PY + 84]].forEach(w => { box(w[0], w[1], 22, 28, K.dbrn); R(w[0] + 2, w[1] + 2, 18, 24, '#506068'); });   // shuttered windows
+  R(dx - 6, PY + PH - 12, dw + 12, 4, '#d8d0b8');
+  box(dx + 18, dy + 14, 44, 24, K.cream, K.blk);
+  T('CLOSED', dx + 40, dy + 17, K.red, {align: 'c'});
+  T('Last week', dx + 40, dy + 26, K.dblu, {align: 'c'});
+  T('of month', dx + 40, dy + 32, K.dblu, {align: 'c'});
+  ctx.restore();
+}
+
 PLACE.rent = p => {
+  if (!rentOfficeOpen(p)) { rentClosed(); doneBtn(); return; }
   panel('#98e0a0');
   banner(PX, PY, 112, 24, K.gold, 'RENT OFFICE', K.dred, 2);
   face(PX + PW - 70, PY, 70, 54, FACES.rent);
   T('Lease: $' + p.rentAmt + '/mo', PX + 4, PY + 30, K.dblu);
   T('Due: week ' + p.rentDue, PX + 4, PY + 40, p.rentDue - G.week <= 0 ? K.dred : K.dblu);
-  const rows = [];
-  rows.push(['Pay rent for 1 month.', '$' + p.rentAmt, () => { const r = payRent(p); if (r.ok) Snd.buy(); afterAction(r); }]);
-  rows.push(['Ask For More Time.', '', () => afterAction(askMoreTime(p))]);
-  ['lowcost', 'security'].forEach(k => {
-    const q = rentQuote(k);
-    rows.push(['Rent ' + (k === 'security' ? 'Security' : 'Low-Cost') + ' Apartment', '$' + q, () => {
-      if (p.home === k) return afterAction({ok: false, msg: 'You already live there.'});
-      confirmBuy('Move to the ' + (k === 'security' ? 'Secure Lofts' : 'Low-Cost apartment') + '? First month is $' + q + '.', () => {
-        if (!pay(p, q)) return afterAction({ok: false, msg: "You can't afford that."});
-        p.home = k; p.rentAmt = q; p.rentDue = G.week + CFG.rentPeriod; p.grace = false; Snd.buy();
-        afterAction({ok: true, msg: 'Welcome to your new home!'});
-      });
-    }]);
-  });
-  rows.forEach((r, i) => ROW(PX + 2, PY + 58 + i * 12, PW - 4, 11, r[1] ? r[0] : r[0], r[2], {right: r[1]}));
+  if (!rentServices(p)) {   // open only because you work here
+    TW('Rent services are only open in the last week of the month.', PX + 4, PY + 62, 28, K.dblu);
+  } else {
+    const rows = [];
+    rows.push(['Pay Rent', '$' + p.rentAmt, () => { const r = payRent(p); if (r.ok) Snd.buy(); afterAction(r); }]);
+    if (p.rentDue <= G.week) rows.push(['Ask For Extension', '', () => afterAction(askExtension(p))]);
+    ['lowcost', 'security'].forEach(k => {
+      const q = switchCost(p, k), name = k === 'security' ? 'Secure Lofts' : 'Low-Cost';
+      rows.push(['Rent ' + name, '$' + q, () => {
+        if (p.home === k) return afterAction({ok: false, msg: 'You already live there.'});
+        confirmBuy('Move to ' + (k === 'security' ? 'the Secure Lofts' : 'the Low-Cost apartment') + ' for $' + q + '? Rent you prepaid here is lost.', () => {
+          const r = switchApartment(p, k); if (r.ok) Snd.buy(); afterAction(r);
+        });
+      }]);
+    });
+    rows.forEach((r, i) => ROW(PX + 2, PY + 58 + i * 12, PW - 4, 11, r[0], r[2], {right: r[1]}));
+  }
   workBtn('rent');
   doneBtn();
 };
