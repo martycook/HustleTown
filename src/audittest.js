@@ -13,7 +13,7 @@
   function run(name){ CASE=name; ON=true; HOT=[]; ctx.setTransform(1,0,0,1,0,BAR); try{ if(D) drawDialog(); else SCR[S.scr](); }catch(e){ out.push(name+' ERR '+e.message); } ON=false; }
   try{
     newGame([0,1,2,3],true,'fair'); const p=G.players[0];
-    p.cash=123456; p.bank=98765; p.loan=54321; p.shares=[100,200,300]; p.degrees=DEGREES.map(d=>d.k).slice(0,6); p.exp=999; p.hap=88;
+    p.cash=123456; p.bank=98765; p.loan=54321; p.shares=[100,200,300,400,500,600]; p.degrees=DEGREES.map(d=>d.k).slice(0,6); p.exp=999; p.hap=88;
     Object.keys(ITEMS).forEach(k=>p.items[k]={q:2,paid:1694});
     p.pawned=Object.keys(ITEMS).slice(0,8).map(k=>({k,q:2,paid:1694,deadline:12,cost:847}));
     G.pawnStock=Object.keys(ITEMS).map(k=>({k,q:2,price:1330}));
@@ -38,7 +38,6 @@
     WEEKENDS.forEach((w,i)=>{ D={kind:'card',title:'Oh What a Weekend!',text:p.name+'\n\n'+w.t+' Cost $'+w.c[1],buttons:[{label:'DONE'}]}; run('weekend'+i); });
     EVENTS.forEach((e,i)=>{ D={kind:'card',title:e.title,text:e.t+'\n\nIt cost you $123456.\n\nYou lose '+(e.lose||0)+' time units next week.',buttons:[{label:'DONE'}]}; run('event'+i); });
     DOCTOR_LINES.concat(CLINIC_LINES).forEach((l,i)=>{ D={kind:'card',title:'Food Poisoning!',text:'Spoiled food made you sick. '+l+'\n\nBill: $90 (all you had). You lose 16 time units next week.\nA fridge keeps food fresh.',buttons:[{label:'DONE'}]}; run('doctor'+i); });
-    Object.keys(STOCK_NEWS).forEach(k=>['up','down'].forEach(d=>STOCK_NEWS[k][d].forEach((h,i)=>{ D={kind:'news',head:h,lines:['Economy index: 145.','Stocks: TECHCO $40 up, RETAIL $25 down, GOLDEX $60 up.'],fn:null}; run('tip '+k+d+i); })));
     D=null; S={scr:'about',prev:{scr:'board'}}; run('about');
     HEADLINES.forEach((h,i)=>{ D={kind:'news',head:h,lines:['Wages are up 5 percent this month.','Rents go up'],fn:null}; run('news'+i); });
     D=null; S={scr:'board'};

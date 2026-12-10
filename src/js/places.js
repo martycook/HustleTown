@@ -264,7 +264,7 @@ PLACE.bank = p => {
   row(1, 'Withdraw $' + CFG.bankStep, () => afterAction(bankWithdraw(p)));
   row(2, 'Loan Payment $' + (CFG.loanPay + CFG.loanFee), () => afterAction(loanPayment(p)));
   row(3, loanOffer(p) > 0 ? 'Apply: $' + loanOffer(p) : 'Apply For Loan', () => afterAction(applyLoan(p)));
-  row(4, 'See The Broker', () => { if (p.time < 1) afterAction({ok: false, msg: 'No time left.'}); else S.sub = 'broker'; });
+  row(4, 'See The Broker', () => { if (p.time < 1) afterAction({ok: false, msg: 'No time left.'}); else { p.time = Math.max(0, p.time - CFG.brokerTime); S.sub = 'broker'; } });
   workBtn('bank');
   doneBtn();
 };
@@ -272,11 +272,11 @@ function broker(p) {
   R(PX + 64, PY + 28, PW - 66, 88, K.cream);
   T('STOCK BROKER', PX + 66 + (PW - 66) / 2, PY + 31, K.dblu, {align: 'c'});
   G.stocks.forEach((s, i) => {
-    const y = PY + 44 + i * 22;
-    T(s.n + ' $' + s.p + (s.p >= s.last ? ' +' : ' -'), PX + 68, y, s.p >= s.last ? K.dgrn : K.dred);
-    T('You own ' + p.shares[i], PX + 68, y + 9, K.g3);
-    BTN(PX + 128, y - 1, 24, 11, 'BUY', () => afterAction(buyShare(p, i)));
-    BTN(PX + 154, y - 1, 26, 11, 'SELL', () => afterAction(sellShare(p, i)));
+    const y = PY + 40 + i * 12;
+    T(s.n + ' $' + s.p + (STOCKS[i].fixed ? '' : s.p >= s.last ? ' +' : ' -'), PX + 66, y, STOCKS[i].fixed || s.p >= s.last ? K.dgrn : K.dred);
+    T('own ' + p.shares[i], PX + 66, y + 6, K.g3);
+    BTN(PX + 128, y - 1, 24, 10, 'BUY', () => afterAction(buyShare(p, i)));
+    BTN(PX + 154, y - 1, 26, 10, 'SELL', () => afterAction(sellShare(p, i)));
   });
   BTN(PX + PW - 98, PY + PH - 14, 48, 12, 'BACK', () => { S.sub = null; });
   doneBtn();

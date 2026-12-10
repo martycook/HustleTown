@@ -87,8 +87,7 @@ const CFG = {
   eventChance: 0.12,     // chance per weekend of a random event (windfall, bill, ...)
   monthChance: 0.1,      // weekly chance of Employee of the Month after a busy week
   monthShifts: 6,        // shifts needed that week to be considered
-  tipReliable: 0.8,      // how often a stock headline turns out true
-  tipChance: 0.3,        // chance a week's headline is a stock tip
+  brokerTime: 2,         // seeing the broker takes this many hours (buying and selling take none)
   pawnResale: 0.5,       // unredeemed pawn goods go on sale at this share of what was paid
   evictionHapLoss: 15,
   rentPeriod: 4,         // weeks in a month; rent is paid, and the Rent Office is open to everyone, in the last week of each
@@ -213,7 +212,9 @@ const DEGREES = [
 const EDU_BASE = 1, EDU_PER_DEGREE = 9;   // education points = 1 + 9 x degrees, so all 11 degrees make 100
 const LIBRARY = ['encyc', 'dict', 'atlas'];   // own all three to cut classes (see classesNeeded)
 
-const STOCKS = [{n:'TECHCO',p:40},{n:'RETAIL',p:25},{n:'GOLDEX',p:60}];
+// Wiki: Stock Market. Prices run between 50% and 250% of the base price; T-Bills never move but sell for 97%.
+const STOCKS = [{n:'T-Bills',p:100,fixed:true,sell:97},{n:'Gold',p:413},{n:'Silver',p:14},{n:'Pork Bellies',p:20},{n:'Blue Chip',p:49},{n:'Penny Stocks',p:7}];
+const STOCK_LO = 0.5, STOCK_HI = 2.5;
 
 const CHARS = [
   {hair:'#7a5230', shirt:'#f4f4ec', pants:'#4a78b8', skin:'#f4bc94', tok:'#50c050'},
@@ -253,16 +254,6 @@ const EVENTS = [
   {title: 'Bad Haircut', t: 'You tried a new barber. You will be wearing a hat for a while.', cash: [-25, -10], h: -2},
   {title: 'Noisy Neighbors', t: 'The neighbors rehearsed with their band all weekend.', h: -2}
 ];
-
-// Stock tips for the Daily News. A tip foretells next week's move (and is right TIP_RELIABLE of the time).
-const STOCK_NEWS = {
-  TECHCO: {up: ['TECHCO UNVEILS PORTABLE TOASTER; ANALYSTS HUNGRY', 'TECHCO WINS BIG GOVERNMENT CONTRACT'],
-           down: ['TECHCO RECALLS 10,000 SELF-STIRRING SPOONS', 'TECHCO CHIEF CAUGHT USING A TYPEWRITER']},
-  RETAIL: {up: ['RETAIL SALES BOOM AS SHOPPERS DISCOVER SHOPPING', 'RETAIL OPENS RECORD NUMBER OF STORES'],
-           down: ['RETAIL WAREHOUSE FLOODS; SOCKS ADRIFT', 'RETAIL SHOPPERS STAY HOME, WATCH TV']},
-  GOLDEX: {up: ['GOLD FEVER! GOLDEX STRIKES RICH NEW VEIN', 'GOLDEX DEMAND SHINES AS JEWELERS STOCK UP'],
-           down: ['GOLDEX MINE COLLAPSES INTO BIGGER MINE', 'GOLD PRICES DULL; GOLDEX SHARES SLIDE']}
-};
 
 // Headlines for serious economic events (wiki: Newspaper). These replace the random headline and give a free paper.
 const NEWS_BOOM = 'INFLATION IS UP! PRICES COULD SOAR!';

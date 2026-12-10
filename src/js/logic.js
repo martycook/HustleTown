@@ -12,7 +12,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 function newPlayer(id, ch) {
   return {
     id, ch, name: 'Player ' + (id + 1),
-    cash: CFG.startCash, bank: 0, loan: 0, loanDue: 0, defaults: 0, shares: [0, 0, 0],
+    cash: CFG.startCash, bank: 0, loan: 0, loanDue: 0, defaults: 0, shares: STOCKS.map(() => 0),
     goal: {w: 50, h: 50, e: 50, c: 50},
     hap: 0, items: {}, pawned: [],
     food: 0, ateOut: false, foodHap: false, drinkHap: false, freshHap: false, lotHap: false, tickets: 0, tix: {}, hungry: false, sick: 0,
@@ -28,7 +28,7 @@ function newGame(humans, jonesOn, diff) {
   G = {
     week: 1, turn: 0, eco: 1.0, trend: 0,
     players: humans.map((ch, i) => newPlayer(i, ch)),
-    jones: null, mult: {}, stocks: STOCKS.map(s => ({n: s.n, p: s.p, last: s.p})),
+    jones: null, mult: {}, stocks: STOCKS.map(s => ({n: s.n, p: s.p, last: s.p, f: 1})), mkt: 1,
     pawnStock: [], rentMult: {lowcost: 1.3, security: 1.0}, news: null, over: false
   };
   if (jonesOn) G.jones = newJones(diff);
@@ -53,7 +53,8 @@ function itemValue(p) {
   Object.keys(p.items).forEach(k => v += p.items[k].paid * 0.5);
   return v;
 }
-function stockValue(p) { return p.shares.reduce((a, n, i) => a + n * G.stocks[i].p, 0); }
+function stockSell(i) { return STOCKS[i].sell ? STOCKS[i].sell : G.stocks[i].p; }
+function stockValue(p) { return p.shares.reduce((a, n, i) => a + n * stockSell(i), 0); }
 function netWorth(p) { return p.cash + p.bank - p.loan + stockValue(p) + itemValue(p); }
 // Wealth goal counts only cash, bank and stocks (the wiki's hidden "Liquid Assets"): items and loans are ignored.
 function wealthAssets(p) { return p.cash + p.bank + stockValue(p); }
@@ -110,13 +111,14 @@ function updateEconomy() {
     if (d > 0.05) G.boomWeek = G.week;   // an economic boom
   }
   refreshPrices();
-  const tip = G.tip; G.tip = null;                       // last week's headline (if it was a stock tip) plays out now
+  // Stocks trend toward the economic index but fluctuate around it: a market trend follows the economy, each stock follows the market.
+  const boom = G.boomWeek === G.week ? 0.08 : 0;
+  G.mkt = clamp((G.mkt || 1) + (G.eco - (G.mkt || 1)) * 0.2 + rnd(-0.1, 0.1) + boom, STOCK_LO, STOCK_HI);
   G.stocks.forEach((s, i) => {
     s.last = s.p;
-    const drift = (s.n === 'GOLDEX' ? G.trend * 0.8 : 0.004);
-    let move = rnd(-0.12, 0.13) + drift;
-    if (tip && tip.i === i) move += (tip.reliable ? tip.dir : -tip.dir) * rnd(0.1, 0.18);
-    s.p = Math.max(5, Math.round(s.p * (1 + move)));
+    if (STOCKS[i].fixed) return;
+    s.f = clamp((s.f || 1) + (G.mkt - (s.f || 1)) * 0.25 + rnd(-0.14, 0.14), STOCK_LO, STOCK_HI);
+    s.p = Math.max(1, Math.round(STOCKS[i].p * s.f));
   });
   marketCrash();
 }
@@ -138,11 +140,7 @@ function makeNews() {
   let head;
   const ev = econEventHead();   // a serious economic event supersedes the random headline (wiki: Newspaper)
   if (ev) head = ev;
-  else if (Math.random() < CFG.tipChance) {              // a stock tip: foretells next week's move, usually correctly
-    const i = ri(0, G.stocks.length - 1), dir = Math.random() < 0.5 ? 1 : -1;
-    G.tip = {i, dir, reliable: Math.random() < CFG.tipReliable};
-    head = pick(STOCK_NEWS[G.stocks[i].n][dir > 0 ? 'up' : 'down']);
-  } else head = pickHeadline();
+  else head = pickHeadline();   // the wiki: stock tips never appear in the paper (a bug in the original)
   G.lastHead = head;
   lines.push('Economy index: ' + Math.round(G.eco * 100) + '.');
   if (G.jones) {
@@ -150,8 +148,6 @@ function makeNews() {
     const done = Math.min(100, Math.round((j.prog.w + j.prog.h + j.prog.e + j.prog.c) / tot * 100));
     lines.push(THEME.rival + ' is ' + done + '% of the way to his goals.');
   }
-  const s = G.stocks.map(x => x.n + ' $' + x.p + (x.p >= x.last ? ' up' : ' down')).join(', ');
-  lines.push('Stocks: ' + s + '.');
   return {head, lines};
 }
 
@@ -660,7 +656,8 @@ function marketCrash() {
   const sev = rnd(0.2, 1), lvl = sev < 0.4 ? 0 : sev < 0.7 ? 1 : 2;   // minor, moderate, major
   G.crashLvl = lvl;
   G.players.forEach(p => loseHap(p, CFG.crashHapLoss[lvl] + (stockValue(p) >= 1000 ? CFG.crashStockHapLoss[lvl] : 0)));   // judged by the prices before the crash
-  G.stocks.forEach(s => { s.last = s.p; s.p = Math.max(5, Math.round(s.p * rnd(CFG.crashStocks[0], CFG.crashStocks[1]))); });
+  G.mkt = Math.max(STOCK_LO, (G.mkt || 1) * rnd(CFG.crashStocks[0], CFG.crashStocks[1]));
+  G.stocks.forEach((s, i) => { if (STOCKS[i].fixed) return; s.last = s.p; s.f = Math.max(STOCK_LO, (s.f || 1) * rnd(CFG.crashStocks[0], CFG.crashStocks[1])); s.p = Math.max(1, Math.round(STOCKS[i].p * s.f)); });   // T-Bills are safe
   // The worse the crash, the likelier each worker loses their job; the rest take a pay cut. Told to them at their next turn.
   G.players.forEach(p => {
     const job = curJob(p);
@@ -671,19 +668,17 @@ function marketCrash() {
   return true;
 }
 
-// Stock broker rules.
+// Stock broker rules (wiki): seeing the broker takes 2 hours (1 must be left); buying and selling take no time; T-Bills sell for 97.
 function buyShare(p, i) {
   const s = G.stocks[i];
-  if (p.time < 1) return {ok: false, msg: 'No time left.'};
   if (p.cash < s.p) return {ok: false, msg: "You can't afford that."};
   p.cash -= s.p; p.shares[i]++;
   return {ok: true, msg: 'Bought 1 share of ' + s.n + '.'};
 }
 function sellShare(p, i) {
   const s = G.stocks[i];
-  if (p.time < 1) return {ok: false, msg: 'No time left.'};
   if (p.shares[i] <= 0) return {ok: false, msg: 'You own none.'};
-  p.cash += s.p; p.shares[i]--;
+  p.cash += stockSell(i); p.shares[i]--;
   return {ok: true, msg: 'Sold 1 share of ' + s.n + '.'};
 }
 
