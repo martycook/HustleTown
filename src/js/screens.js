@@ -556,8 +556,10 @@ function startTurn() {
   const p = P_();
   if (p.won) { return nextPlayer(); }
   beginTurn(p);
+  const made = computerIncome(p);
   S = {scr: 'board'};
   Snd.week();
+  if (made) D = {kind: 'card', title: 'Computer Pays Off', text: p.name + '\n\nYou made $' + made + ' using your computer! (+' + CFG.computerIncomeHap + ' happiness)', buttons: [{label: 'DONE', fn: () => closeDlg()}]};
   if (G.turn === 0) saveGame();
 }
 function endWeek() {

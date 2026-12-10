@@ -24,6 +24,9 @@ const CFG = {
   startRentDue: 4,
   classesPerDegree: 10,
   computerClassCut: 1,   // owning a computer takes this many classes off every degree
+  computerIncomeChance: 1 / 7,  // chance each turn that an owned computer earns some money
+  computerIncome: [20, 100],
+  computerIncomeHap: 3,
   libraryClassCut: 1,    // so does owning the encyclopedia, dictionary and atlas together (LIBRARY)
   hungerPenalty: 10,     // time units lost the week after going hungry
   sickSpoiled: 0.5,      // chance of food poisoning when food spoils (no room in the fridge)
@@ -131,14 +134,14 @@ const ITEMS = {
   stereo:  {n:'Stereo',       hap:[0,4,7],  icon:'stereo'},
   micro:   {n:'Microwave',    hap:[0,2,4],  icon:'micro'},
   hottub:  {n:'Hot Tub',      hap:[0,5,10], icon:'tub'},
-  computer:{n:'Computer',     hap:[0,4,8],  icon:'computer', edu:4},
+  computer:{n:'Computer',     hap:[0,3,3],  icon:'computer', edu:4},
   encyc:   {n:'Encyclopedia', hap:[0,3,3],  icon:'books', edu:4},
   dict:    {n:'Dictionary',   hap:[0,2,2],  icon:'books'},
   atlas:   {n:'Atlas',        hap:[0,2,2],  icon:'books'}
 };
 // Stores: base prices (the weekly price is base * economy * a small random wobble)
 const STORES = {
-  socket: {q:2, stock:[['fridge',928],['freezer',543],['stove',604],['ctv',556],['vcr',352],['stereo',436],['micro',349],['hottub',1330],['computer',1694]]},
+  socket: {q:2, stock:[['fridge',928],['freezer',543],['stove',604],['ctv',556],['vcr',352],['stereo',436],['micro',349],['hottub',1330],['computer',1599]]},
   zmart:  {q:1, stock:[['fridge',780],['stereo',390],['bwtv',135],['encyc',584],['dict',120],['atlas',185]],
            events:[['baseball','Baseball Tickets',55,4],['theatre','Theatre Tickets',36,3]]}
 };

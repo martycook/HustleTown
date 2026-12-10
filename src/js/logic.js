@@ -110,7 +110,7 @@ function updateEconomy() {
 }
 function seedPawn() {
   G.pawnStock = G.pawnStock.filter(x => !x.shop);
-  const keys = ['fridge', 'stove', 'ctv', 'vcr', 'stereo', 'micro', 'freezer', 'computer'];
+  const keys = ['fridge', 'stove', 'ctv', 'vcr', 'stereo', 'micro', 'freezer'];
   const have = G.pawnStock.slice();
   G.pawnStock = G.pawnStock.filter(x => !x.shop);
   const n = ri(2, 4);
@@ -344,8 +344,8 @@ function weekendCrime(p, pages) {
     const lost = Math.round(p.cash * rnd(0.4, 1));
     p.cash -= lost;
     addPage(pages, THEME.paper, THEME.thief + ' lifted your wallet! You lost $' + lost + '.\n(Money in the bank is safe.)', 'steal');
-  } else if (p.home === 'lowcost' && Object.keys(p.items).length && Math.random() < CFG.burglaryChance) {
-    const k = pick(Object.keys(p.items));
+  } else if (p.home === 'lowcost' && Object.keys(p.items).some(i => i !== 'computer') && Math.random() < CFG.burglaryChance) {
+    const k = pick(Object.keys(p.items).filter(i => i !== 'computer'));
     loseHap(p, ITEMS[k].hap[p.items[k].q]);
     addPage(pages, 'Burglary!', 'Someone broke into your apartment and took your ' + ITEMS[k].n + '!', 'steal');
     delete p.items[k];
@@ -423,6 +423,13 @@ function beginTurn(p) {
   p.time = Math.max(10, CFG.timePerWeek - (p.hungry ? CFG.hungerPenalty : 0) - (p.sick || 0) - (p.timeLoss || 0));
   p.sick = 0; p.timeLoss = 0; p.weekShifts = 0;
   p.loc = p.home;
+}
+// A computer sometimes earns a little extra at the start of a turn. Returns the amount, or 0.
+function computerIncome(p) {
+  if (!p.items.computer || Math.random() >= CFG.computerIncomeChance) return 0;
+  const amt = ri(CFG.computerIncome[0], CFG.computerIncome[1]);
+  p.cash += amt; p.hap += CFG.computerIncomeHap;
+  return amt;
 }
 
 // save / restore

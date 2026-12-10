@@ -27,7 +27,7 @@
           if(!c){ const av=availableDegrees(p); if(!av.length) break; if(p.credits<1){ const f=enrollFee(p); if(p.cash<f) break; p.cash-=f; p.credits++; } enrollCourse(p,av[0].d.k); continue; }
           const r=doStudy(p,c); if(r.degree) finishDegree(p,c); } }
       // happiness from things (cheapest hap per dollar first), once there is spare cash
-      const shop=[['zmart','bwtv',135],['zmart','stereo',390],['socket','vcr',352],['socket','micro',349],['socket','ctv',556],['socket','stove',604],['socket','fridge',928],['socket','hottub',1330],['socket','computer',1694]];
+      const shop=[['zmart','bwtv',135],['zmart','stereo',390],['socket','vcr',352],['socket','micro',349],['socket','ctv',556],['socket','stove',604],['socket','fridge',928],['socket','hottub',1330],['socket','computer',1599]];
       if(p.cash>opts.buyAt){ for(const s of shop){ const have=p.items[s[1]]; if(have) continue; const cost=price(s[0]+s[1],s[2]); if(p.cash>cost+opts.keep && mv(s[0])){ buyItem(p,s[0],s[1],s[2]); break; } } }
       // relax a bit if happiness is lagging, then work
       const v=pts(p); let rel= v.h < p.goal.h ? (opts.relax || (G.week>40 ? 2 : 0)) : 0;   // never leave a lagging happiness goal unattended for long
