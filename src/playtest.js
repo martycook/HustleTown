@@ -87,7 +87,7 @@
     }
     // keep the clothes for the current job from wearing out
     { const j = curJob(p); if (alive() && j) { const cl = need(j.emp, j.idx); if (cl > bestClothes(p) && p.cash >= clothCost(cl) && go('qt')) act(buyClothes(p, CLOTH[cl]));
-        else if (cl > bestClothes(p) && alive() && go('employ')) { S = {scr: 'loc', id: 'employ', sub: 'zmart'}; render(); act(applyJob(p, 'zmart', 0)); } } }   // can't afford the clothes: fall back to an entry-level job
+        else if (cl > bestClothes(p) && alive() && go('employ')) { S = {scr: 'loc', id: 'employ', sub: 'monolith'}; render(); act(applyJob(p, 'monolith', 0)); } } }   // can't afford the clothes: fall back to an entry-level job
     // study
     const sess = Math.min(6, p.degrees.length < DEGREES.length ? 6 : 0);
     if (alive() && sess && p.cash > 200 && go('hitech')) {

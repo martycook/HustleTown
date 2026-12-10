@@ -12,7 +12,7 @@
           // bot: buy food, clothes, study/work greedy
           if(p.food<1) buyFood(p,1,price('food0',58));
           if(bestClothes(p)<0 && p.cash>90) buyClothes(p,CLOTH[0]);
-          if(!p.job){ const r=applyJob(p,'zmart',0); }
+          if(!p.job){ const r=applyJob(p,'monolith',0); }
           else {
             // try promotion
             const e=EMP[p.job.emp]; for(let i=e.jobs.length-1;i>p.job.idx;i--){ if(applyJob(p,p.job.emp,i).ok) break; }

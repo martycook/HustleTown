@@ -47,7 +47,7 @@ function curJob(p) {
 // The wage listed at the Employment Office follows the economy; you keep the wage you were hired at until you ask for a raise.
 function jobWage(emp, idx) { return Math.max(1, Math.round(EMP[emp].jobs[idx][1] * G.eco)); }
 // Experience and dependability stop growing at a ceiling that rises with the job's own requirements.
-function jobCap(emp, idx) { return jobReq(emp, idx).exp + CFG.expRoom; }
+function jobCap(emp, idx) { const r = jobReq(emp, idx); return Math.max(r.exp, r.dep) + CFG.expRoom; }
 function itemValue(p) {
   let v = 0;
   Object.keys(p.items).forEach(k => v += p.items[k].paid * 0.5);

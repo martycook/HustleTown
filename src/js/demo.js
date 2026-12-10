@@ -46,8 +46,8 @@ function demoPlan(p) {
   if (p.food < 1) { go('market'); W(() => afterAction(buyFood(p, 1, price('food0', 55))), 50); }
   if (!p.job) {
     go('employ');
-    W(() => { S = {scr: 'loc', id: 'employ', sub: 'factory'}; }, 50);
-    W(() => afterAction(applyJob(p, 'factory', 0)), 60);
+    W(() => { S = {scr: 'loc', id: 'employ', sub: 'monolith'}; }, 50);
+    W(() => afterAction(applyJob(p, 'monolith', 0)), 60);
   }
   const study = [0, 4, 7][Math.min(G.week - 1, 2)];
   if (study) {

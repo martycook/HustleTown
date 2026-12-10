@@ -115,25 +115,18 @@ const LOCS = {
   market:  {name:"Black's Market",      r:[0,56,69,50],   sign:["BLACK'S",'MARKET']}
 };
 
-// Jobs: [title, hourly wage]. Listed lowest to highest.
-// Jobs: [title, wage per hour, degrees needed]. Most jobs need none; the best-paying need one or two specific degrees.
+// Jobs: [title, wage per hour, degrees needed, {exp: shifts of experience, dep: dependability, cloth: 0 casual / 1 dress / 2 business suit}].
+// All of this follows the wiki's List of Jobs. Only the Cook's job is open to anyone, whatever their stats.
 const EMP = {
-  // Z-Mart jobs follow the wiki: wage, shifts of experience, degrees and uniform (dependability needed equals the experience needed).
-  zmart:   {name:'Discount Store',   jobs:[['Clerk',5,[],{exp:10,cloth:0}],['Assistant Manager',7,[],{exp:20,cloth:1}],['Manager',8,['jr'],{exp:30,cloth:2}]]},
-  // Titan Burgers jobs follow the wiki: wage, shifts of experience, degrees and uniform (dependability needed equals the experience needed).
-  monolith:{name:'Burger Joint',     jobs:[['Cook',5,[],{exp:0,cloth:0}],['Clerk',6,[],{exp:10,cloth:0}],['Assistant Manager',7,[],{exp:20,cloth:0}],['Manager',8,['jr'],{exp:30,cloth:1}]]},
-  // Snazzy Threads and Volt City jobs follow the wiki's wages and uniforms (shifts of experience are not on the wiki's Uniform page, so they keep the old formula's values).
-  qt:      {name:'Clothing Store',   jobs:[['Janitor',6,[],{exp:0,cloth:0}],['Salesperson',8,[],{exp:4,cloth:1}],['Assistant Manager',9,['jr'],{exp:5,cloth:2}],['Manager',12,['bus'],{exp:7,cloth:2}]]},
-  socket:  {name:'Appliance Store',  jobs:[['Clerk',6,[],{exp:0,cloth:0}],['Salesperson',7,[],{exp:3,cloth:1}],['Electronics Repairman',11,['etech'],{exp:6,cloth:0}],['Manager',14,['jr','etech'],{exp:9,cloth:2}]]},
-  hitech:  {name:'University',       jobs:[['Janitor',5,[],{exp:10,cloth:0}],['Teacher',11,['acad'],{exp:40,cloth:1}],['Professor',20,['research'],{exp:50,cloth:1}]]},
-  // Factory jobs follow the wiki: wage, shifts of experience, degrees and uniform (cloth 0 casual, 1 dress, 2 business suit).
-  factory: {name:'Factory',          jobs:[['Janitor',7,[],{exp:10,cloth:0}],['Assembly Worker',8,['trade'],{exp:30,cloth:0}],['Secretary',9,['jr'],{exp:40,cloth:1}],["Machinist's Helper",10,['preeng'],{exp:40,cloth:0}],['Executive Secretary',18,['bus'],{exp:50,cloth:2}],['Machinist',19,['eng'],{exp:50,cloth:0}],['Department Manager',22,['jr','eng'],{exp:60,cloth:2}],['Engineer',23,['jr','eng'],{exp:60,cloth:2}],['General Manager',25,['bus','eng'],{exp:70,cloth:2}]]},
-  // Bank jobs follow the wiki: wage, shifts of experience, degrees and uniform (dependability needed equals the experience needed).
-  bank:    {name:'Bank',             jobs:[['Janitor',6,[],{exp:10,cloth:0}],['Teller',10,['jr'],{exp:40,cloth:1}],['Assistant Manager',14,['bus'],{exp:50,cloth:2}],['Manager',19,['bus'],{exp:60,cloth:2}],['Broker',22,['bus','acad'],{exp:70,cloth:2}]]},
-  // Black's Market jobs follow the wiki: wage, shifts of experience, degrees and uniform (dependability is not modelled).
-  market:  {name:"Black's Market",   jobs:[['Janitor',5,[],{exp:10,cloth:0}],['Checker',8,[],{exp:20,cloth:0}],['Butcher',12,['trade'],{exp:30,cloth:0}],['Assistant Manager',15,['jr'],{exp:40,cloth:1}],['Manager',18,['bus'],{exp:50,cloth:2}]]},
-  // Rent Office jobs follow the wiki: casual clothes, and the Groundskeeper still needs 10 shifts of experience (4th item overrides jobReq).
-  rent:    {name:'Rent Office',      jobs:[['Groundskeeper',7,[],{exp:10,cloth:0}],['Apartment Manager',9,['jr'],{exp:30,cloth:0}]]}
+  zmart:   {name:'Discount Store',   jobs:[['Clerk',5,[],{exp:10,dep:10,cloth:0}],['Assistant Manager',7,[],{exp:20,dep:20,cloth:1}],['Manager',8,['jr'],{exp:30,dep:30,cloth:2}]]},
+  monolith:{name:'Burger Joint',     jobs:[['Cook',5,[],{exp:0,dep:0,cloth:0}],['Clerk',6,[],{exp:10,dep:20,cloth:0}],['Assistant Manager',7,[],{exp:20,dep:30,cloth:0}],['Manager',8,['jr'],{exp:30,dep:40,cloth:1}]]},
+  qt:      {name:'Clothing Store',   jobs:[['Janitor',6,[],{exp:10,dep:20,cloth:0}],['Salesperson',8,[],{exp:30,dep:30,cloth:1}],['Assistant Manager',9,['jr'],{exp:40,dep:40,cloth:2}],['Manager',12,['bus'],{exp:50,dep:50,cloth:2}]]},
+  socket:  {name:'Appliance Store',  jobs:[['Clerk',6,[],{exp:10,dep:20,cloth:0}],['Salesperson',7,[],{exp:30,dep:30,cloth:1}],['Electronics Repairman',11,['etech'],{exp:40,dep:40,cloth:0}],['Manager',14,['jr','etech'],{exp:40,dep:40,cloth:2}]]},
+  hitech:  {name:'University',       jobs:[['Janitor',5,[],{exp:10,dep:10,cloth:0}],['Teacher',11,['acad'],{exp:40,dep:50,cloth:1}],['Professor',20,['research'],{exp:50,dep:60,cloth:1}]]},
+  factory: {name:'Factory',          jobs:[['Janitor',7,[],{exp:10,dep:20,cloth:0}],['Assembly Worker',8,['trade'],{exp:30,dep:30,cloth:0}],['Secretary',9,['jr'],{exp:40,dep:40,cloth:1}],["Machinist's Helper",10,['preeng'],{exp:40,dep:40,cloth:0}],['Executive Secretary',18,['bus'],{exp:50,dep:50,cloth:2}],['Machinist',19,['eng'],{exp:50,dep:50,cloth:0}],['Department Manager',22,['jr','eng'],{exp:60,dep:60,cloth:2}],['Engineer',23,['jr','eng'],{exp:60,dep:60,cloth:2}],['General Manager',25,['bus','eng'],{exp:70,dep:70,cloth:2}]]},
+  bank:    {name:'Bank',             jobs:[['Janitor',6,[],{exp:10,dep:20,cloth:0}],['Teller',10,['jr'],{exp:40,dep:40,cloth:1}],['Assistant Manager',14,['bus'],{exp:50,dep:50,cloth:2}],['Manager',19,['bus'],{exp:60,dep:60,cloth:2}],['Broker',22,['bus','acad'],{exp:70,dep:70,cloth:2}]]},
+  market:  {name:"Black's Market",   jobs:[['Janitor',6,[],{exp:10,dep:10,cloth:0}],['Checker',8,[],{exp:20,dep:20,cloth:0}],['Butcher',12,['trade'],{exp:30,dep:30,cloth:0}],['Assistant Manager',15,['jr'],{exp:40,dep:40,cloth:1}],['Manager',18,['bus'],{exp:50,dep:50,cloth:2}]]},
+  rent:    {name:'Rent Office',      jobs:[['Groundskeeper',7,[],{exp:10,dep:20,cloth:0}],['Apartment Manager',9,['jr'],{exp:30,dep:30,cloth:0}]]}
 };
 const EMP_ORDER = ['zmart','monolith','qt','socket','hitech','factory','bank','market','rent'];
 const EMP_LABEL = {zmart:"Penny's Discount",monolith:'Titan Burgers',qt:'Snazzy Threads',socket:'Volt City',hitech:'Hi-Tech University',factory:'Factory',bank:'Bank',market:"Black's Market",rent:'Rent Office'};
@@ -147,19 +140,10 @@ const CLOTH = [
   {k:'business',n:'Business Suit',  base:295, dur:13, hap:2}
 ];
 
-// What a job needs: clothes level, shifts worked, and the specific degrees (degs).
+// What a job needs: clothes level, shifts worked, dependability and the specific degrees (degs). Every job lists its own (the wiki's List of Jobs).
 function jobReq(emp, idx) {
-  const j = EMP[emp].jobs[idx], wage = j[1];
-  const degs = j[2] || [];
-  if (j[3]) return {cloth: j[3].cloth, exp: j[3].exp, dep: j[3].exp, degs};   // explicit requirements (taken from the wiki)
-  // the first (entry-level) job at every employer needs nothing
-  if (idx === 0) return {cloth: -1, exp: 0, dep: 0, degs};
-  return {
-    cloth: wage <= 8 ? 0 : (wage <= 16 ? 1 : 2),
-    exp:   Math.max(0, Math.round((wage - 4) * 0.9)),
-    dep:   Math.max(0, Math.round((wage - 4) * 0.9)),
-    degs
-  };
+  const j = EMP[emp].jobs[idx];
+  return {cloth: j[3].cloth, exp: j[3].exp, dep: j[3].dep, degs: j[2] || []};
 }
 
 // Possessions. Happiness comes from buying one you do not own yet (BUYHAP) and from nothing else.
