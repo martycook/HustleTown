@@ -31,7 +31,7 @@ const CFG = {
   computerIncome: [20, 100],
   computerIncomeHap: 3,
   libraryClassCut: 1,    // so does owning the encyclopedia, dictionary and atlas together (LIBRARY)
-  hungerPenalty: 10,     // time units lost the week after going hungry
+  hungerPenalty: 20,     // hours lost at the start of the turn after going hungry (wiki: Starvation)
   docStarve: 0.25,       // Doctor Visit chance at the start of a turn: starving
   docSpoiled: 0.5,       // ...food spoiled for lack of a refrigerator
   docRelax: 0.2,         // ...Relaxation at its minimum

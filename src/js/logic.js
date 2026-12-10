@@ -347,7 +347,7 @@ function weekendFood(p, pages) {
   if (p.food > 0) p.food--;
   else if (!p.ateOut) {
     p.hungry = true; loseHap(p, CFG.hungerHapLoss);
-    addPage(pages, 'Hungry!', 'You had nothing to eat this week. You will be weak next week and lose some time.', 'sad');
+    addPage(pages, 'Hungry!', 'You had nothing to eat this week. You will lose 20 hours next week.', 'sad');
   }
   p.ateOut = false; p.foodHap = false; p.drinkHap = false; p.freshHap = false; p.lotHap = false; p.relaxHap = false; p.ticketHap = {};
   if (spoiled) loseHap(p, CFG.spoilHapLoss[p.items.fridge ? 0 : 1]);
