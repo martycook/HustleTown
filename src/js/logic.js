@@ -659,7 +659,7 @@ function bankMugging(p, place) {
   const lost = p.cash;
   p.cash = 0; loseHap(p, CFG.willyHapLoss);
   G.willyHead = THEME.thief.toUpperCase() + ' HAS LIFTED ANOTHER WALLET';
-  return THEME.thief + ' was waiting outside the ' + (place === 'market' ? "Black's Market" : 'Bank') + '! You lost $' + lost + ' and ' + CFG.willyHapLoss + ' happiness.';
+  return THEME.thief + ' was waiting outside the ' + (place === 'market' ? "Brown's Market" : 'Bank') + '! You lost $' + lost + ' and ' + CFG.willyHapLoss + ' happiness.';
 }
 
 // A market crash (rarer when the economy is strong) wipes out savings and slashes stock prices. Run once a week.

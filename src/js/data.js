@@ -70,7 +70,7 @@ const CFG = {
   eventsFromWeek: 8,     // market crashes and economic booms can only happen from this week on (wiki: CD-ROM version)
   willyFromWeek: 4,      // ...from this week on, and only if you carry cash
   willyHapLoss: 3,
-  willyMarketChance: 1 / 51, // ...and as you leave Black's Market
+  willyMarketChance: 1 / 51, // ...and as you leave Brown's Market
   burglaryHapLoss: 4,    // apartment robbed by Wild Willy
   loanDeniedHapLoss: 1,  // refused a loan
   crashHapLoss: [1, 2, 3],   // minor, moderate, major crash
@@ -108,11 +108,11 @@ const LOCS = {
   monolith:{name:'Titan Burgers',       r:[252,56,68,48], sign:['TITAN','BURGERS']},
   qt:      {name:'Snazzy Threads',      r:[252,104,68,52],sign:['SNAZZY','THREADS']},
   socket:  {name:'Volt City Appliances',r:[252,156,68,84],sign:['VOLT CITY','APPLIANCES']},
-  hitech:  {name:'Hi-Tech University',  r:[191,196,61,44],sign:['HI-TECH U']},
+  hitech:  {name:'College',             r:[191,196,61,44],sign:['COLLEGE']},
   employ:  {name:'Employment Office',   r:[69,196,61,44], sign:['EMPLOYMENT']},
   factory: {name:'The Factory',         r:[0,156,69,84],  sign:['THE','FACTORY']},
   bank:    {name:'Bank',                r:[0,106,69,50],  sign:['BANK']},
-  market:  {name:"Black's Market",      r:[0,56,69,50],   sign:["BLACK'S",'MARKET']}
+  market:  {name:"Brown's Market",      r:[0,56,69,50],   sign:["BROWN'S",'MARKET']}
 };
 
 // Jobs: [title, wage per hour, degrees needed, {exp: shifts of experience, dep: dependability, cloth: 0 casual / 1 dress / 2 business suit}].
@@ -122,14 +122,14 @@ const EMP = {
   monolith:{name:'Burger Joint',     jobs:[['Cook',5,[],{exp:0,dep:0,cloth:0}],['Clerk',6,[],{exp:10,dep:20,cloth:0}],['Assistant Manager',7,[],{exp:20,dep:30,cloth:0}],['Manager',8,['jr'],{exp:30,dep:40,cloth:1}]]},
   qt:      {name:'Clothing Store',   jobs:[['Janitor',6,[],{exp:10,dep:20,cloth:0}],['Salesperson',8,[],{exp:30,dep:30,cloth:1}],['Assistant Manager',9,['jr'],{exp:40,dep:40,cloth:2}],['Manager',12,['bus'],{exp:50,dep:50,cloth:2}]]},
   socket:  {name:'Appliance Store',  jobs:[['Clerk',6,[],{exp:10,dep:20,cloth:0}],['Salesperson',7,[],{exp:20,dep:30,cloth:1}],['Electronics Repairman',11,['etech'],{exp:40,dep:40,cloth:0}],['Manager',14,['jr','etech'],{exp:40,dep:40,cloth:2}]]},
-  hitech:  {name:'University',       jobs:[['Janitor',5,[],{exp:10,dep:10,cloth:0}],['Teacher',11,['acad'],{exp:40,dep:50,cloth:1}],['Professor',20,['research'],{exp:50,dep:60,cloth:1}]]},
+  hitech:  {name:'College',          jobs:[['Janitor',5,[],{exp:10,dep:10,cloth:0}],['Teacher',11,['acad'],{exp:40,dep:50,cloth:1}],['Professor',20,['research'],{exp:50,dep:60,cloth:1}]]},
   factory: {name:'Factory',          jobs:[['Janitor',7,[],{exp:10,dep:20,cloth:0}],['Assembly Worker',8,['trade'],{exp:30,dep:30,cloth:0}],['Secretary',9,['jr'],{exp:40,dep:40,cloth:1}],["Machinist's Helper",10,['preeng'],{exp:40,dep:40,cloth:0}],['Executive Secretary',18,['bus'],{exp:50,dep:50,cloth:2}],['Machinist',19,['eng'],{exp:50,dep:50,cloth:0}],['Department Manager',22,['jr','eng'],{exp:60,dep:60,cloth:2}],['Engineer',23,['jr','eng'],{exp:60,dep:60,cloth:2}],['General Manager',25,['bus','eng'],{exp:70,dep:70,cloth:2}]]},
   bank:    {name:'Bank',             jobs:[['Janitor',6,[],{exp:10,dep:20,cloth:0}],['Teller',10,['jr'],{exp:40,dep:40,cloth:1}],['Assistant Manager',14,['bus'],{exp:50,dep:50,cloth:2}],['Manager',19,['bus'],{exp:60,dep:60,cloth:2}],['Broker',22,['bus','acad'],{exp:70,dep:70,cloth:2}]]},
-  market:  {name:"Black's Market",   jobs:[['Janitor',6,[],{exp:10,dep:10,cloth:0}],['Checker',8,[],{exp:20,dep:20,cloth:0}],['Butcher',12,['trade'],{exp:30,dep:30,cloth:0}],['Assistant Manager',15,['jr'],{exp:40,dep:40,cloth:1}],['Manager',18,['bus'],{exp:50,dep:50,cloth:2}]]},
+  market:  {name:"Brown's Market",   jobs:[['Janitor',6,[],{exp:10,dep:10,cloth:0}],['Checker',8,[],{exp:20,dep:20,cloth:0}],['Butcher',12,['trade'],{exp:30,dep:30,cloth:0}],['Assistant Manager',15,['jr'],{exp:40,dep:40,cloth:1}],['Manager',18,['bus'],{exp:50,dep:50,cloth:2}]]},
   rent:    {name:'Rent Office',      jobs:[['Groundskeeper',7,[],{exp:10,dep:20,cloth:0}],['Apartment Manager',9,['jr'],{exp:30,dep:30,cloth:0}]]}
 };
 const EMP_ORDER = ['zmart','monolith','qt','socket','hitech','factory','bank','market','rent'];
-const EMP_LABEL = {zmart:"Penny's Discount",monolith:'Titan Burgers',qt:'Snazzy Threads',socket:'Volt City',hitech:'Hi-Tech University',factory:'Factory',bank:'Bank',market:"Black's Market",rent:'Rent Office'};
+const EMP_LABEL = {zmart:"Penny's Discount",monolith:'Titan Burgers',qt:'Snazzy Threads',socket:'Volt City',hitech:'College',factory:'Factory',bank:'Bank',market:"Brown's Market",rent:'Rent Office'};
 
 const ZCLOTH = {casual: 35, dress: 90};   // Penny's prices for clothes (wiki); no business suit there
 const ZDUR = 9;   // Penny's clothes last 9 weeks (wiki)
@@ -175,7 +175,7 @@ const BUYHAP = {
   socket: {fridge: 1, freezer: 2, stove: 1, ctv: 2, vcr: 2, stereo: 2, micro: 2, hottub: 3, computer: 3},
   zmart:  {fridge: 1, stove: 1, ctv: 1, bwtv: 0, vcr: 1, stereo: 1, micro: 1, encyc: 1, dict: 1, atlas: 1}
 };
-const FOOD = [[1,55],[2,100],[4,190]];   // Black's Market Fresh Food: weeks, base price (+1 happiness per week bought, first purchase a turn)
+const FOOD = [[1,55],[2,100],[4,190]];   // Brown's Market Fresh Food: weeks, base price (+1 happiness per week bought, first purchase a turn)
 // [name, base price, happiness, kind]: fast food (feeds you; one happiness bonus a turn) and soft drinks (first one a turn counts).
 const BURGERS = [['Hamburgers',79,0,'food'],['Cheeseburger',89,1,'food'],['Astro Chicken',124,2,'food'],['Fries',65,0,'food'],['Shakes',102,2,'drink'],['Colas',69,1,'drink']];
 

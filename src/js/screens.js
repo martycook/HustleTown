@@ -208,8 +208,8 @@ SCR.title = () => {
 const HELP = [
   'Be the first to reach ALL FOUR of your goals: Wealth, Happiness, Education and Career. Spend your 240 goal points however you like.',
   'Each week you have 60 time units. Walking costs time. Click a building to go there. Working a shift costs 6 units; a class costs 5.',
-  'Find a job at the Employment Office. You need the right clothes, enough degrees from Hi-Tech U and enough shifts of experience.',
-  'Pay rent at the Rent Office in the last week of every month! Buy food at Black\'s Market, or you go hungry. Appliances make you happy.',
+  'Find a job at the Employment Office. You need the right clothes, enough degrees from the College and enough shifts of experience.',
+  'Pay rent at the Rent Office in the last week of every month! Buy food at Brown\'s Market, or you go hungry. Appliances make you happy.',
   'Money in the bank is safe from ' + THEME.thief + '. Cheap appliances can break. ' + THEME.rival + ' is racing you!'
 ];
 SCR.help = () => {

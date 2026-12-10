@@ -119,7 +119,7 @@ PLACE.qt = p => {
   store('qt', 'SNAZZY', '#a8c0e8', '#38a860', K.wht, rows, {icon: 'clothes', note: 'Own: ' + own});
 };
 
-// ---- Black's Market -------------------------------------------------------
+// ---- Brown's Market -------------------------------------------------------
 PLACE.market = p => {
   const rows = FOOD.map((f, i) => {
     const c = price('food' + i, f[1]);
@@ -139,7 +139,7 @@ PLACE.market = p => {
     p.cash -= 1; p.time -= 1; Snd.coin();   // reading takes an hour
     D = {kind: 'news', head: paperHead(), lines: G.news.lines};
   }});
-  store('market', "BLACK'S", '#e0d0ec', '#38384c', K.red, rows, {icon: 'food'});
+  store('market', "BROWN'S", '#e0d0ec', '#38384c', K.red, rows, {icon: 'food'});
 };
 
 
@@ -318,11 +318,11 @@ PLACE.pawn = p => {
   doneBtn('EXIT');
 };
 
-// ---- Hi-Tech University ---------------------------------------------------
+// ---- College ---------------------------------------------------
 PLACE.hitech = p => {
   panel('#c8dcf4');
   face(PX, PY, 62, 50, FACES.hitech);
-  banner(PX + 62, PY, PW - 62, 26, K.dblu, 'HI-TECH U', K.yel, 2);
+  banner(PX + 62, PY, PW - 62, 26, K.dblu, 'COLLEGE', K.yel, 2);
   const avail = availableDegrees(p);
   const x = PX + 64, w = PW - 66;
   const canEnroll = canBuyEnrollment(p);
