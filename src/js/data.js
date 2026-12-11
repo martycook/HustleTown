@@ -4,7 +4,7 @@
 // Change THEME / SHOP names to re-skin the game (e.g. back to original brands).
 // ---------------------------------------------------------------------------
 const THEME = {
-  title: 'THE FAST LANE',
+  title: 'HUSTLE TOWN',
   rival: 'Smith',          // the AI opponent
   thief: 'Slippery Pete',  // the town pickpocket
   paper: 'Daily News',

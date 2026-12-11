@@ -1,4 +1,4 @@
-# The Fast Lane
+# Hustle Town
 
 A DOS-style, pixel-art recreation of the classic "keep up with the neighbors" life-sim board game.
 Plain HTML5 canvas + vanilla JS. No build step, no dependencies, no image/audio files.

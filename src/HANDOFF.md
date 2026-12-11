@@ -1,4 +1,4 @@
-# Handoff: "The Fast Lane" (Jones in the Fast Lane recreation)
+# Handoff: "Hustle Town" (a recreation of Jones in the Fast Lane)
 
 A DOS-style pixel-art browser recreation. Vanilla JS and canvas, no build step, no dependencies.
 Open `index.html` in a browser. Logical screen 320x240 plus a 10px menu bar, scaled up. All art is drawn in code; audio is WebAudio chiptune.
