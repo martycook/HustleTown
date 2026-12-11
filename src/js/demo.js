@@ -1,8 +1,8 @@
 'use strict';
 // ---------------------------------------------------------------------------
 // demo.js - "Watch Demo": a computer player works through the first few weeks
-// on the real screens (walking, working, studying, weekends). Click or press a
-// key to stop. The demo never touches the saved game.
+// on the real screens (walking, working, studying, weekends). Press Esc to
+// stop. The demo never touches the saved game.
 // ---------------------------------------------------------------------------
 let DEMO = null;
 
@@ -22,14 +22,14 @@ function startDemo() {
   newGame([2], false);
   G.players[0].name = THEME.rival;
   beginPlay();
-  toast('Demo: press Esc or click to stop.', true);
+  toast('Demo: press Esc to stop.', true);
 }
 function stopDemo() {
   DEMO = null; D = null; ANIM = null; DIPLOMA = null; TOAST = null; G = null;
   S = {scr: 'title'};
 }
-window.addEventListener('pointerdown', e => { if (DEMO) { e.stopImmediatePropagation(); stopDemo(); } }, true);
-window.addEventListener('keydown', e => { if (DEMO && !/^[mMsS]$/.test(e.key)) stopDemo(); }, true);
+// Only Esc stops the demo (other keys, such as the PC's volume keys, and clicks leave it running).
+window.addEventListener('keydown', e => { if (DEMO && e.key === 'Escape') stopDemo(); }, true);
 
 function walkCost(from, to) {
   const n = RING.length, a = RING.indexOf(from), b = RING.indexOf(to);
