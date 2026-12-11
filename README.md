@@ -1,5 +1,11 @@
 # Hustle Town
 
+<p align="center">
+  <a href="https://martycook.github.io/HustleTown/"><img src="assets/play-button.svg" alt="Play Hustle Town now in your browser" width="400"></a>
+</p>
+
+<p align="center">Works in a desktop browser. Nothing to install.</p>
+
 A DOS-style, pixel-art browser recreation of the classic "keep up with the neighbors" life-sim board game.
 Plain HTML5 canvas and vanilla JS. No build step, no dependencies, no image or audio files: all art is drawn in code and all audio is WebAudio chiptune.
 
@@ -7,7 +13,7 @@ Plain HTML5 canvas and vanilla JS. No build step, no dependencies, no image or a
 
 ## Run it
 
-Open `src/index.html` in a browser (Chrome, Edge or Firefox). That's it.
+[Play it online](https://martycook.github.io/HustleTown/), or open `src/index.html` in a browser (Chrome, Edge or Firefox). That's it.
 
 ## How to play
 

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="120" viewBox="0 0 480 120" role="img" aria-label="Play Hustle Town now">
+  <rect x="0" y="0" width="480" height="120" fill="#0000aa"/>
+  <rect x="8" y="8" width="464" height="104" fill="#55ff55" stroke="#000" stroke-width="6"/>
+  <rect x="14" y="14" width="452" height="6" fill="#aaffaa"/>
+  <rect x="14" y="100" width="452" height="6" fill="#00aa00"/>
+  <polygon points="60,36 60,84 100,60" fill="#000"/>
+  <text x="124" y="72" font-family="Consolas, 'Courier New', monospace" font-size="42" font-weight="bold" fill="#000" letter-spacing="2">PLAY NOW!</text>
+  <text x="124" y="96" font-family="Consolas, 'Courier New', monospace" font-size="14" fill="#005500" letter-spacing="1">IN YOUR BROWSER - NO DOWNLOAD</text>
+</svg>
