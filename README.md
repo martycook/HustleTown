@@ -63,7 +63,7 @@ Screenshots in `docs/screenshots` were captured with headless Chrome:
 
 ## Disclaimer
 
-This is an unofficial fan project and an independent reimplementation of the 1991 game *Jones in the Fast Lane*, written from publicly documented game behaviour. It is not affiliated with or endorsed by its creators or publishers. No original code, fonts or assets were used to create it: all code, art and audio are original. Some short in-game text (weekend lines, newspaper headlines) is reproduced from the original game as documented on the fan wiki.
+This is an unofficial fan project and an independent reimplementation of the 1991 game *Jones in the Fast Lane*, written from publicly documented game behaviour. It is not affiliated with or endorsed by its creators or publishers. No original code, fonts or assets were used to create it: all code, art, audio, names and text are original.
 
 ## License
 
